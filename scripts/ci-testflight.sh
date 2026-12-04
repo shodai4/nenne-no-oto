@@ -18,45 +18,8 @@ echo "== Toolchain"
 xcodebuild -version
 ls -d /Applications/Xcode*.app || true
 
-echo "== 音源の点検（28音・44.1kHz/モノラル・ループ用の長さ）"
-python3 - <<'PYEOF'
-import pathlib, re, subprocess, sys
-
-sound_dir = pathlib.Path("Resources/Sounds")
-catalog = pathlib.Path("Sources/SoundCatalog.swift").read_text()
-# enum SoundID の case から rawValue（＝ファイル名）を拾う
-block = catalog.split("enum SoundID", 1)[1].split("var fileName", 1)[0]
-names = set()
-for case, raw in re.findall(r'case (\w+)(?: = "([^"]+)")?', block):
-    names.add(raw or case)
-files = sorted(sound_dir.glob("*.m4a"))
-print(f"m4a files: {len(files)}")
-expected = 28
-ok = len(files) == expected
-if not ok:
-    print(f"ERROR: 音源が {expected} 個ではない: {len(files)}")
-for path in files:
-    out = subprocess.run(["afinfo", str(path)], capture_output=True, text=True).stdout
-    m = re.search(r"estimated duration: ([0-9.]+) sec", out)
-    dur = float(m.group(1)) if m else 0.0
-    fmt = re.search(r"Data format:\s+(\d+) ch,\s+([0-9]+) Hz", out)
-    ch, hz = (int(fmt.group(1)), int(fmt.group(2))) if fmt else (0, 0)
-    problems = []
-    if dur < 5:
-        problems.append(f"too short {dur:.1f}s")
-    if dur > 25:
-        problems.append(f"too long {dur:.1f}s")
-    if hz != 44100:
-        problems.append(f"rate={hz}")
-    if ch != 1:
-        problems.append(f"channels={ch}")
-    if path.stem not in names:
-        problems.append("SoundCatalog に名前がない")
-    print(f"  {path.name:20s} {dur:5.2f}s {hz}Hz {ch}ch {'NG ' + ','.join(problems) if problems else 'OK'}")
-    if problems:
-        ok = False
-sys.exit(0 if ok else 1)
-PYEOF
+echo "== 音源の点検（28音・形式・サンプル数・ループの拍・継ぎ目の静かさ）"
+python3 scripts/verify_loops.py
 
 echo "== カタログの自己テスト（28音・無料4・Pro24・音源のそろい）"
 swiftc -O -o "$RUNNER_TEMP/catalog-selftest" \
@@ -180,7 +143,11 @@ unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Assets.car" \
   || { echo "ERROR: Assets.car is not in the app bundle"; exit 1; }
 unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Sounds/rain.m4a" \
   || { echo "ERROR: Sounds/rain.m4a is not in the app bundle"; exit 1; }
-echo "font / Assets.car / Sounds: OK"
+unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Sounds/clock.wav" \
+  || { echo "ERROR: Sounds/clock.wav is not in the app bundle"; exit 1; }
+SOUND_COUNT=$(unzip -l "$IPA" | grep -c "Payload/${APP_NAME}.app/Sounds/.*\.\(wav\|m4a\)$" || true)
+[ "$SOUND_COUNT" = "28" ] || { echo "ERROR: 同梱された音源が28個ではない: $SOUND_COUNT"; exit 1; }
+echo "font / Assets.car / Sounds ($SOUND_COUNT): OK"
 
 echo "== Upload to TestFlight"
 xcrun altool --upload-app -f "$IPA" -t ios \

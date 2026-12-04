@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # 実録音（CC0）の元ファイルを集める。scripts/build_sounds.py の前に一度だけ実行する。
 # 出典・ライセンスの確認記録は docs/sound-licenses.md。
+#   OpenGameArt … CC0 のゲーム用音（ページ内に CC0 表示）
+#   Wikimedia Commons … API の LicenseShortName が CC0
+#   Freesound … サウンドページのライセンスが CC0（creativecommons.org/publicdomain/zero/1.0/）
 set -euo pipefail
 
 DEST="${1:-sound-src}"
@@ -16,7 +19,7 @@ get() {
   echo "ok   $name ($(wc -c < "$DEST/$name") bytes)"
 }
 
-# OpenGameArt（CC0）
+# --- OpenGameArt（CC0） -----------------------------------------------------
 get rain_amb2.mp3 "https://opengameart.org/sites/default/files/amb_rain2.mp3"
 get rain_gutter.mp3 "https://opengameart.org/sites/default/files/rain-gutter-loop_0.mp3"
 get waves_beach.mp3 "https://opengameart.org/sites/default/files/audio_preview/jasinski-wave-prev.ogg.mp3"
@@ -26,10 +29,40 @@ get crickets.mp3 "https://opengameart.org/sites/default/files/crickets-oneloop.m
 get fireplace.wav "https://opengameart.org/sites/default/files/fire.wav"
 get ticking_clock.wav "https://opengameart.org/sites/default/files/ticking_clock.wav"
 
-# Wikimedia Commons（CC0）
+# --- Wikimedia Commons（CC0） -----------------------------------------------
 get 363120_fractalstudios_water-trickle.wav "https://upload.wikimedia.org/wikipedia/commons/a/a6/363120_fractalstudios_water-trickle.wav"
 get Human_heart_rate.flac "https://upload.wikimedia.org/wikipedia/commons/a/a4/Human_heart_rate.flac"
-get Taiwan_railways_EP727_train_cars_sounds.ogg "https://upload.wikimedia.org/wikipedia/commons/8/83/Taiwan_railways_EP727_train_cars_sounds.ogg"
-get Polyphon_-_Auf_dem_See.ogg "https://upload.wikimedia.org/wikipedia/commons/0/08/Polyphon_-_Auf_dem_See.ogg"
+
+# --- Freesound（CC0・試聴用 hq mp3） ----------------------------------------
+#   滝
+get fs_waterfall.mp3 "https://cdn.freesound.org/previews/215/215711_4034520-hq.mp3"
+#   ドライヤー
+get fs_hair_dryer.mp3 "https://cdn.freesound.org/previews/815/815169_16786392-hq.mp3"
+#   掃除機
+get fs_vacuum.mp3 "https://cdn.freesound.org/previews/701/701272_1629501-hq.mp3"
+#   換気扇
+get fs_ventilation.mp3 "https://cdn.freesound.org/previews/452/452146_7522579-hq.mp3"
+#   扇風機
+get fs_fan.mp3 "https://cdn.freesound.org/previews/170/170870_1038806-hq.mp3"
+#   洗濯機
+get fs_washing_machine.mp3 "https://cdn.freesound.org/previews/637/637933_612689-hq.mp3"
+#   ビニール袋
+get fs_plastic_bag.mp3 "https://cdn.freesound.org/previews/278/278125_2412207-hq.mp3"
+#   シーシー（赤ちゃんをあやす「シー」）
+get fs_shushing.mp3 "https://cdn.freesound.org/previews/790/790619_16437131-hq.mp3"
+#   おなか（胎児の心音・ドップラー）
+get fs_womb.mp3 "https://cdn.freesound.org/previews/871/871122_19205925-hq.mp3"
+#   車の中
+get fs_car.mp3 "https://cdn.freesound.org/previews/383/383476_667113-hq.mp3"
+#   シャワー
+get fs_shower.mp3 "https://cdn.freesound.org/previews/563/563003_12494300-hq.mp3"
+#   そよかぜ（木々をわたる風）
+get fs_breeze.mp3 "https://cdn.freesound.org/previews/864/864385_5287430-hq.mp3"
+#   電車の中
+get fs_train.mp3 "https://cdn.freesound.org/previews/712/712292_6742895-hq.mp3"
+#   オルゴール（ブラームス ワルツ 作品39-3）
+get fs_music_box.mp3 "https://cdn.freesound.org/previews/369/369405_6812364-hq.mp3"
+#   ラーメン（すする音）
+get fs_slurp.mp3 "https://cdn.freesound.org/previews/541/541108_10965611-hq.mp3"
 
 echo "done: $DEST"

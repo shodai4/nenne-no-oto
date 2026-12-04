@@ -103,6 +103,7 @@ struct ContentView: View {
                     .font(Night.font(10))
                     .foregroundStyle(Night.inkDim)
             }
+            mixToggle
             Button {
                 rewarded.preload()
                 showUnlock = true
@@ -117,6 +118,34 @@ struct ContentView: View {
         .padding(.horizontal, 14)
         .padding(.top, 4)
         .padding(.bottom, 4)
+    }
+
+    // MARK: - かさねる
+
+    /// 1音だけ（既定）とかさねる（3音まで）の切りかえ。
+    /// ひらいていないときは、押すと「ひらく」シートを出す。
+    private var mixToggle: some View {
+        let entitled = pro.isPro || trial.isActive
+        let on = entitled && engine.mixMode
+        return Button {
+            if entitled {
+                engine.mixMode.toggle()
+            } else {
+                rewarded.preload()
+                showUnlock = true
+            }
+        } label: {
+            PixelSymbol(kind: .stack, size: 15,
+                        color: on ? Night.moon : (entitled ? Night.inkSoft : Night.inkDim))
+                .frame(width: 38, height: 34)
+                .background(on ? Night.panelOn : Color.clear)
+                .overlay(Rectangle().strokeBorder(on ? Night.moon : Color.clear, lineWidth: 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("かさねる")
+        .accessibilityValue(on ? "オン" : "オフ")
+        .opacity(entitled ? 1 : 0.6)
     }
 
     // MARK: - タイル

@@ -1,6 +1,7 @@
 import Foundation
 
-/// 音の種類。ファイル名は rawValue（Resources/Sounds/<rawValue>.m4a）。
+/// 音の種類。ファイル名は rawValue（Resources/Sounds/<rawValue>.m4a、
+/// ループ精度が要る音だけ <rawValue>.wav）。
 enum SoundID: String, CaseIterable, Codable, Identifiable {
     case whiteNoise = "white_noise"
     case pinkNoise = "pink_noise"
@@ -32,8 +33,8 @@ enum SoundID: String, CaseIterable, Codable, Identifiable {
     case clock
 
     var fileName: String { rawValue }
-    /// 容量を抑えるため AAC（.m4a）で持つ。
-    var fileExtension: String { "m4a" }
+    /// ループの精度が要る音は WAV（PCM）。AAC の詰め物で継ぎ目がずれない。
+    var fileExtension: String { SoundCatalog.isLoopCritical(self) ? "wav" : "m4a" }
     var id: String { rawValue }
 }
 
@@ -71,11 +72,11 @@ enum SoundCatalog {
         NenneSound(id: .ventilation, label: "かんき", isFree: false, gain: 1.00),
         NenneSound(id: .fan, label: "せんぷうき", isFree: false, gain: 1.00),
         NenneSound(id: .washingMachine, label: "せんたく", isFree: false, gain: 1.00),
-        NenneSound(id: .plasticBag, label: "ビニール", isFree: false, gain: 1.70),
-        NenneSound(id: .slurp, label: "ラーメン", isFree: false, gain: 1.00),
+        NenneSound(id: .plasticBag, label: "ビニール", isFree: false, gain: 1.40),
+        NenneSound(id: .slurp, label: "ラーメン", isFree: false, gain: 1.80),
         NenneSound(id: .heartbeat, label: "しんおん", isFree: true, gain: 1.00),
         NenneSound(id: .womb, label: "おなか", isFree: false, gain: 1.00),
-        NenneSound(id: .shushing, label: "シーシー", isFree: false, gain: 1.00),
+        NenneSound(id: .shushing, label: "シーシー", isFree: false, gain: 1.30),
         NenneSound(id: .train, label: "でんしゃ", isFree: false, gain: 1.00),
         NenneSound(id: .car, label: "くるま", isFree: false, gain: 1.00),
         NenneSound(id: .musicBox, label: "オルゴール", isFree: false, gain: 1.00),
@@ -98,4 +99,43 @@ enum SoundCatalog {
     /// 無料で重ねられる数／Pro で重ねられる数。
     static let freeVoices = 1
     static let proVoices = 3
+
+    /// 拍（周期）をずらさずにループさせたい音。WAV（PCM）で同梱する。
+    /// AAC は端に詰め物が入り、何周も繰り返すと拍がずれていくため。
+    static let loopCriticalIDs: Set<SoundID> = [
+        .clock, .heartbeat, .nightInsects, .tapWater, .musicBox, .womb, .shushing,
+    ]
+
+    static func isLoopCritical(_ id: SoundID) -> Bool {
+        loopCriticalIDs.contains(id)
+    }
+}
+
+/// タイルを押したときに、どうなるか。画面と自己テストの両方から使う。
+enum PlayDecision: Equatable {
+    /// 何も鳴っていないので、そのまま鳴らす。
+    case start(SoundID)
+    /// いま鳴っている音を止めて、これを鳴らす（1音モードの入れ替え）。
+    case replace(Set<SoundID>, SoundID)
+    /// 同じタイルをもう一度押したので止める。
+    case stop(SoundID)
+    /// まだひらいていない音。
+    case locked
+    /// 重ねられる上限（3音）に達している。
+    case full
+}
+
+/// 再生モードの決まりごと。
+/// 既定は「1音だけ」。かさねるトグルがオンのときだけ、Pro の上限まで重ねる。
+enum MixPolicy {
+    static func decide(tapped id: SoundID, active: [SoundID], mix: Bool,
+                       entitled: Bool) -> PlayDecision {
+        guard SoundCatalog.isUnlocked(id, isPro: entitled) else { return .locked }
+        if active.contains(id) { return .stop(id) }
+        if !mix {
+            return active.isEmpty ? .start(id) : .replace(Set(active), id)
+        }
+        if active.count >= SoundCatalog.proVoices { return .full }
+        return .start(id)
+    }
 }

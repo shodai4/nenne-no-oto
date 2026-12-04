@@ -40,7 +40,7 @@ enum ToggleOutcome {
     case full
 }
 
-/// 音を流す。最大3音を重ねられる。
+/// 音を流す。既定は1音だけ。かさねるトグルがオンのときだけ最大3音。
 /// 音源はアプリの中だけ。外へ取りに行かない。
 @MainActor
 final class SoundEngine: ObservableObject {
@@ -48,6 +48,14 @@ final class SoundEngine: ObservableObject {
     @Published private(set) var isFadingOut = false
     @Published private(set) var remaining: TimeInterval?
     @Published var errorMessage: String?
+
+    /// かさねる（複数再生）。既定はオフ＝1音だけ。
+    @Published var mixMode: Bool {
+        didSet {
+            defaults.set(mixMode, forKey: Self.mixKey)
+            if !mixMode { keepOnlyLatest() }
+        }
+    }
 
     @Published var timerChoice: TimerChoice {
         didSet {
@@ -67,6 +75,10 @@ final class SoundEngine: ObservableObject {
     @Published private(set) var levels: [String: Double] = [:]
 
     private var players: [SoundID: AVAudioPlayer] = [:]
+    /// 鳴らした順（古い→新しい）。1音モードに戻すときに、いちばん新しい音だけ残す。
+    private var order: [SoundID] = []
+    /// フェードアウト中のプレイヤーの数。0 になってからセッションを閉じる。
+    private var fading = 0
     private var scheduleTask: Task<Void, Never>?
     private var tickTask: Task<Void, Never>?
     private var endDate: Date?
@@ -76,8 +88,11 @@ final class SoundEngine: ObservableObject {
     static let volumeKey = "nenne.volume"
     static let levelsKey = "nenne.levels"
     static let timerKey = "nenne.timer"
+    static let mixKey = "nenne.mix"
     /// 流しはじめの、ごく短い立ち上がり。
     static let fadeIn: TimeInterval = 2.0
+    /// 1音モードで、前の音と入れかわるときの引き際。
+    static let swapFadeOut: TimeInterval = 1.2
     /// 手で止めるときの余韻。
     static let manualFadeOut: TimeInterval = 2.5
     /// タイマーが来たときの、眠りを妨げない引い方。
@@ -89,6 +104,7 @@ final class SoundEngine: ObservableObject {
         self.defaults = defaults
         self.volume = defaults.object(forKey: Self.volumeKey) as? Double ?? 0.65
         self.levels = defaults.dictionary(forKey: Self.levelsKey) as? [String: Double] ?? [:]
+        self.mixMode = defaults.object(forKey: Self.mixKey) as? Bool ?? false
         let savedTimer = defaults.string(forKey: Self.timerKey).flatMap(TimerChoice.init(rawValue:))
         self.timerChoice = savedTimer ?? .min30
         configureRemoteCommands()
@@ -98,28 +114,24 @@ final class SoundEngine: ObservableObject {
     // MARK: - 再生
 
     /// タイルを押したときの入口。押した瞬間から鳴る。
+    /// 何が起きるかは MixPolicy が決める（自己テストで確認している）。
     func toggle(_ sound: NenneSound, isPro: Bool) -> ToggleOutcome {
-        if activeIDs.contains(sound.id) {
-            remove(sound.id)
-            return .stopped
-        }
-        guard SoundCatalog.isUnlocked(sound.id, isPro: isPro) else {
+        switch MixPolicy.decide(tapped: sound.id, active: order, mix: mixMode, entitled: isPro) {
+        case .locked:
             return .locked
-        }
-
-        let limit = isPro ? SoundCatalog.proVoices : SoundCatalog.freeVoices
-        if activeIDs.count >= limit {
-            if isPro {
-                return .full
-            }
-            // 無料は1音だけ。いま鳴っている音と入れ替える。
-            fadeOutAll()
-            add(sound.id)
+        case .stop(let id):
+            remove(id)
+            return .stopped
+        case .full:
+            return .full
+        case .replace(let old, let id):
+            fadeOut(old, seconds: Self.swapFadeOut)
+            add(id)
             return .replaced
+        case .start(let id):
+            add(id)
+            return .started
         }
-
-        add(sound.id)
-        return .started
     }
 
     private func add(_ id: SoundID) {
@@ -145,6 +157,8 @@ final class SoundEngine: ObservableObject {
                 player.setVolume(Float(volume * level(for: id)) * sound.gain, fadeDuration: Self.fadeIn)
                 players[id] = player
             }
+            order.removeAll { $0 == id }
+            order.append(id)
             activeIDs.insert(id)
             isFadingOut = false
             errorMessage = nil
@@ -156,19 +170,38 @@ final class SoundEngine: ObservableObject {
     }
 
     private func remove(_ id: SoundID) {
-        guard let player = players[id] else {
-            activeIDs.remove(id)
-            return
-        }
-        player.setVolume(0, fadeDuration: Self.manualFadeOut * 0.6)
-        players[id] = nil
-        activeIDs.remove(id)
-        Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(Self.manualFadeOut * 0.6 * 1_000_000_000))
-            player.stop()
-            self?.finishIfSilent()
-        }
+        fadeOut([id], seconds: Self.manualFadeOut * 0.6)
         finishIfSilent()
+    }
+
+    /// 指定の音を、指定の長さで引かせてから消す。
+    private func fadeOut(_ ids: Set<SoundID>, seconds: TimeInterval) {
+        for id in ids {
+            guard let player = players[id] else {
+                activeIDs.remove(id)
+                order.removeAll { $0 == id }
+                continue
+            }
+            player.setVolume(0, fadeDuration: seconds)
+            players[id] = nil
+            activeIDs.remove(id)
+            order.removeAll { $0 == id }
+            fading += 1
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                player.stop()
+                guard let self else { return }
+                self.fading = max(0, self.fading - 1)
+                self.finishIfSilent()
+            }
+        }
+    }
+
+    /// かさねるを切ったとき、いちばん新しく鳴らした1音だけを残す。
+    private func keepOnlyLatest() {
+        guard order.count > 1, let latest = order.last else { return }
+        let others = Set(order.filter { $0 != latest })
+        fadeOut(others, seconds: Self.swapFadeOut)
     }
 
     /// 手で止める。少しずつ下げてから消す。
@@ -177,43 +210,36 @@ final class SoundEngine: ObservableObject {
         isFadingOut = true
         scheduleTask?.cancel()
         scheduleTask = nil
+        tickTask?.cancel()
+        tickTask = nil
         for (_, player) in players {
             player.setVolume(0, fadeDuration: Self.manualFadeOut)
         }
-        let fading = players
+        let leaving = players
         players.removeAll()
         activeIDs.removeAll()
+        order.removeAll()
         endDate = nil
-        scheduleTask = Task { [weak self] in
+        remaining = nil
+        fading += leaving.count
+        // ここで scheduleTask を使い回さない（新しい音が鳴りはじめたときに、
+        // 古い音の後始末とセッションの閉鎖を取り違えないため）。
+        Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(Self.manualFadeOut * 1_000_000_000))
-            guard let self, !Task.isCancelled else { return }
-            for (_, player) in fading { player.stop() }
-            self.isFadingOut = false
-            self.remaining = nil
-            self.deactivateSession()
-            self.updateNowPlaying()
+            for (_, player) in leaving { player.stop() }
+            guard let self else { return }
+            self.fading = max(0, self.fading - leaving.count)
+            if self.players.isEmpty {
+                self.isFadingOut = false
+                self.remaining = nil
+            }
+            self.finishIfSilent()
         }
         updateNowPlaying()
     }
 
-    /// タイマー用。鳴っているものを全部、長めに引かせる。
-    private func fadeOutAll() {
-        let fading = players
-        players.removeAll()
-        for (_, player) in fading {
-            player.setVolume(0, fadeDuration: Self.manualFadeOut * 0.6)
-            Task {
-                try? await Task.sleep(nanoseconds: UInt64(Self.manualFadeOut * 0.6 * 1_000_000_000))
-                player.stop()
-            }
-        }
-        activeIDs.removeAll()
-        endDate = nil
-        remaining = nil
-    }
-
     private func finishIfSilent() {
-        if players.isEmpty {
+        if players.isEmpty && fading <= 0 {
             deactivateSession()
             updateNowPlaying()
         }
@@ -266,6 +292,7 @@ final class SoundEngine: ObservableObject {
             for (_, player) in self.players { player.stop() }
             self.players.removeAll()
             self.activeIDs.removeAll()
+            self.order.removeAll()
             self.endDate = nil
             self.remaining = nil
             self.isFadingOut = false
@@ -309,8 +336,9 @@ final class SoundEngine: ObservableObject {
     }
 
     static func soundURL(for sound: NenneSound) -> URL? {
-        // いつもは .m4a。もし .wav しか入っていない版でも鳴るようにしておく。
-        for ext in [sound.id.fileExtension, "wav"] {
+        // ループ精度が要る音は .wav、それ以外は .m4a。
+        // 念のため、どちらの形式で入っていても鳴るようにしておく。
+        for ext in [sound.id.fileExtension, "wav", "m4a"] {
             if let url = Bundle.main.url(forResource: sound.id.fileName, withExtension: ext, subdirectory: "Sounds")
                 ?? Bundle.main.url(forResource: sound.id.fileName, withExtension: ext) {
                 return url

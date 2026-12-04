@@ -1,0 +1,198 @@
+{
+ "bonfire": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 815850,
+  "seconds": 18.5
+ },
+ "breeze": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 815850,
+  "seconds": 18.5
+ },
+ "brown_noise": {
+  "container": "m4a",
+  "mode": "synth",
+  "period": null,
+  "samples": 401310,
+  "seconds": 9.1
+ },
+ "car": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 815850,
+  "seconds": 18.5
+ },
+ "clock": {
+  "container": "wav",
+  "mode": "whole",
+  "period": 1.0,
+  "samples": 352800,
+  "seconds": 8.0
+ },
+ "dryer": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 829080,
+  "seconds": 18.8
+ },
+ "fan": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 829080,
+  "seconds": 18.8
+ },
+ "heartbeat": {
+  "container": "wav",
+  "mode": "periodic",
+  "period": 0.96,
+  "samples": 678699,
+  "seconds": 15.39
+ },
+ "light_rain": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 740880,
+  "seconds": 16.8
+ },
+ "music_box": {
+  "container": "wav",
+  "mode": "quietcut",
+  "period": null,
+  "samples": 573299,
+  "seconds": 13.0
+ },
+ "night_insects": {
+  "container": "wav",
+  "mode": "periodic",
+  "period": 0.43,
+  "samples": 721917,
+  "seconds": 16.37
+ },
+ "pink_noise": {
+  "container": "m4a",
+  "mode": "synth",
+  "period": null,
+  "samples": 401310,
+  "seconds": 9.1
+ },
+ "plastic_bag": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 652680,
+  "seconds": 14.8
+ },
+ "rain": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 815850,
+  "seconds": 18.5
+ },
+ "shower": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 366030,
+  "seconds": 8.3
+ },
+ "shushing": {
+  "container": "wav",
+  "mode": "periodic",
+  "period": 1.6400000000000001,
+  "samples": 723240,
+  "seconds": 16.4
+ },
+ "slurp": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 652680,
+  "seconds": 14.8
+ },
+ "stream": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 815850,
+  "seconds": 18.5
+ },
+ "tap_water": {
+  "container": "wav",
+  "mode": "whole",
+  "period": null,
+  "samples": 886851,
+  "seconds": 20.11
+ },
+ "train": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 815850,
+  "seconds": 18.5
+ },
+ "underwater": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 815850,
+  "seconds": 18.5
+ },
+ "vacuum": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 608580,
+  "seconds": 13.8
+ },
+ "ventilation": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 829080,
+  "seconds": 18.8
+ },
+ "washing_machine": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 661500,
+  "seconds": 15.0
+ },
+ "waterfall": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 588161,
+  "seconds": 13.337
+ },
+ "waves": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 480852,
+  "seconds": 10.9037
+ },
+ "white_noise": {
+  "container": "m4a",
+  "mode": "synth",
+  "period": null,
+  "samples": 401310,
+  "seconds": 9.1
+ },
+ "womb": {
+  "container": "wav",
+  "mode": "periodic",
+  "period": 0.43,
+  "samples": 697221,
+  "seconds": 15.81
+ }
+}

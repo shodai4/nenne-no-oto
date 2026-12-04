@@ -66,6 +66,7 @@ struct PixelSymbol: View {
         case star
         case clock
         case speaker
+        case stack
     }
 
     let kind: Kind
@@ -162,6 +163,17 @@ struct PixelSymbol: View {
                 for (row, line) in art.enumerated() {
                     for (column, character) in line.enumerated() where character == "5" {
                         block(column, row)
+                    }
+                }
+            case .stack:
+                // ずらして重ねた3枚＝「かさねる」。
+                for deck in 0..<3 {
+                    let x = 1 + deck * 2
+                    let y = 1 + deck * 2
+                    for row in 0..<4 {
+                        for column in x..<(x + 4) {
+                            block(column, y + row)
+                        }
                     }
                 }
             }

@@ -1,4 +1,4 @@
-// 音のカタログの自己テスト。CI で swiftc から直接動かす（Xcode は使わない）。
+// 音のカタログと再生モードの自己テスト。CI で swiftc から直接動かす（Xcode は使わない）。
 import Foundation
 
 var failures: [String] = []
@@ -6,6 +6,8 @@ var failures: [String] = []
 func check(_ condition: Bool, _ message: String) {
     if !condition { failures.append(message) }
 }
+
+// MARK: - カタログ
 
 let all = SoundCatalog.all
 check(all.count == 28, "音が28個ではない: \(all.count)")
@@ -30,18 +32,63 @@ check(SoundCatalog.proVoices == 3, "重ねられる数が3ではない")
 check(SoundCatalog.freeVoices == 1, "無料で重ねられる数が1ではない")
 check(SoundCatalog.isUnlocked(SoundCatalog.defaultID, isPro: false), "最初の音が無料ではない")
 
-// 音源ファイルの名前が SoundID とそろっているか（リポジトリ内のファイルを見る）。
+// MARK: - 1音モード／かさねる（MixPolicy）
+
+// 既定は1音。別のタイルを押したら、いま鳴っている音は止まって入れかわる。
+check(MixPolicy.decide(tapped: .rain, active: [], mix: false, entitled: true) == .start(.rain),
+      "1音モード：何も鳴っていないときに鳴らない")
+check(MixPolicy.decide(tapped: .waves, active: [.rain], mix: false, entitled: true) == .replace([.rain], .waves),
+      "1音モード：鳴っている音と入れかわらない（Pro）")
+check(MixPolicy.decide(tapped: .waves, active: [.rain], mix: false, entitled: false) == .locked,
+      "無料でひらいていない音が鳴ってしまう")
+check(MixPolicy.decide(tapped: .dryer, active: [.rain], mix: false, entitled: false) == .replace([.rain], .dryer),
+      "1音モード：無料の音どうしで入れかわらない")
+check(MixPolicy.decide(tapped: .rain, active: [.rain], mix: false, entitled: true) == .stop(.rain),
+      "同じタイルをもう一度押しても止まらない（1音モード）")
+
+// かさねるがオンのときだけ、3音まで重なる。
+check(MixPolicy.decide(tapped: .waves, active: [.rain], mix: true, entitled: true) == .start(.waves),
+      "かさねる：2音目が鳴らない")
+check(MixPolicy.decide(tapped: .fan, active: [.rain, .waves], mix: true, entitled: true) == .start(.fan),
+      "かさねる：3音目が鳴らない")
+check(MixPolicy.decide(tapped: .fan, active: [.rain, .waves, .bonfire], mix: true, entitled: true) == .full,
+      "かさねる：4音目が鳴ってしまう")
+check(MixPolicy.decide(tapped: .rain, active: [.rain, .waves], mix: true, entitled: true) == .stop(.rain),
+      "かさねる：同じタイルをもう一度押しても止まらない")
+check(MixPolicy.decide(tapped: .waves, active: [], mix: true, entitled: false) == .locked,
+      "かさねる：ひらいていない音が鳴ってしまう")
+
+// 1音モードでは、3音鳴っていても押した1音に入れかわる（全部引く）。
+check(MixPolicy.decide(tapped: .waves, active: [.rain, .fan, .bonfire], mix: false, entitled: true)
+        == .replace([.rain, .fan, .bonfire], .waves),
+      "1音モード：重なったままの音が残る")
+
+// MARK: - 同梱する音源ファイル
+
+// ループの精度が要る音は WAV（PCM）、それ以外は m4a。名前と形式が SoundID とそろっているか。
+check(SoundCatalog.loopCriticalIDs.count == 7, "WAV にする音が7個ではない: \(SoundCatalog.loopCriticalIDs.count)")
 let soundsDirectory = URL(fileURLWithPath: "Resources/Sounds")
 let files = (try? FileManager.default.contentsOfDirectory(atPath: soundsDirectory.path)) ?? []
-let audioNames = Set(files.filter { $0.hasSuffix(".m4a") }.map { String($0.dropLast(4)) })
-check(audioNames.count == 28, "m4a が28個ではない: \(audioNames.count)")
+let wavs = Set(files.filter { $0.hasSuffix(".wav") }.map { String($0.dropLast(4)) })
+let m4as = Set(files.filter { $0.hasSuffix(".m4a") }.map { String($0.dropLast(4)) })
+check(wavs.count == 7, "wav が7個ではない: \(wavs.count)")
+check(m4as.count == 21, "m4a が21個ではない: \(m4as.count)")
+check(wavs.isDisjoint(with: m4as), "同じ音が wav と m4a の両方にある")
 for sound in all {
-    check(audioNames.contains(sound.id.fileName), "音源がない: \(sound.id.fileName).m4a")
-    check(sound.id.fileExtension == "m4a", "拡張子が m4a ではない: \(sound.id.rawValue)")
+    let isLoopCritical = SoundCatalog.isLoopCritical(sound.id)
+    check(sound.id.fileExtension == (isLoopCritical ? "wav" : "m4a"),
+          "拡張子が違う: \(sound.id.rawValue) \(sound.id.fileExtension)")
+    if isLoopCritical {
+        check(wavs.contains(sound.id.fileName), "音源がない: \(sound.id.fileName).wav")
+    } else {
+        check(m4as.contains(sound.id.fileName), "音源がない: \(sound.id.fileName).m4a")
+    }
 }
+check(wavs.union(m4as).count == 28, "音源が28個ではない: \(wavs.union(m4as).count)")
 
 if failures.isEmpty {
-    print("SELFTEST OK: \(all.count) sounds / free \(SoundCatalog.freeIDs.count) / pro \(all.count - SoundCatalog.freeIDs.count)")
+    print("SELFTEST OK: \(all.count) sounds / free \(SoundCatalog.freeIDs.count) "
+          + "/ pro \(all.count - SoundCatalog.freeIDs.count) / wav \(wavs.count) m4a \(m4as.count)")
     exit(0)
 } else {
     for failure in failures { print("SELFTEST NG: \(failure)") }
