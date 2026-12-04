@@ -125,19 +125,25 @@ struct PixelSymbol: View {
                     }
                 }
             case .clock:
-                for column in 1...10 {
-                    block(column, 0)
-                    block(column, 11)
+                let clock = [
+                    "....####....",
+                    "..##....##..",
+                    ".#........#.",
+                    "#..........#",
+                    "#..........#",
+                    "#....##....#",
+                    "#....#.....#",
+                    "#....##....#",
+                    "#..........#",
+                    ".#........#.",
+                    "..##....##..",
+                    "....####....",
+                ]
+                for (row, line) in clock.enumerated() {
+                    for (column, character) in line.enumerated() where character == "#" {
+                        block(column, row)
+                    }
                 }
-                for row in 1...10 {
-                    block(0, row)
-                    block(11, row)
-                }
-                for row in 0...5 {
-                    block(6, 5 - row + 0)
-                }
-                block(6, 6)
-                block(7, 6)
             case .speaker:
                 let art = [
                     "............",

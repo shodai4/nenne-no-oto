@@ -221,6 +221,20 @@ if xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$SCHEME" -configurat
         base64 -i "$SMOKE_DIR/shot-small.jpg" | tr -d '\n' | fold -w 900 | sed 's/^/SHOT64: /'
         echo "--- end screenshot ---"
       fi
+
+      # 「ひらく」シートの見た目も確認する（Debug 限定の入口 --smoke-unlock）
+      xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+      xcrun simctl launch "$UDID" "$BUNDLE_ID" --smoke-unlock >/dev/null 2>&1 || true
+      sleep 8
+      xcrun simctl io "$UDID" screenshot "$SMOKE_DIR/unlock.png" >/dev/null 2>&1 || true
+      if [ -f "$SMOKE_DIR/unlock.png" ]; then
+        sips -s format jpeg -Z 900 -s formatOptions 62 "$SMOKE_DIR/unlock.png" --out "$SMOKE_DIR/unlock-small.jpg" >/dev/null 2>&1
+        if [ -f "$SMOKE_DIR/unlock-small.jpg" ]; then
+          echo "--- unlock sheet (base64 jpeg) ---"
+          base64 -i "$SMOKE_DIR/unlock-small.jpg" | tr -d '\n' | fold -w 900 | sed 's/^/SHOT2: /'
+          echo "--- end unlock sheet ---"
+        fi
+      fi
     else
       echo "SIMULATOR SMOKE: screenshot が取れなかった"
     fi

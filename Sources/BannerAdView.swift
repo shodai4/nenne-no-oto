@@ -3,6 +3,7 @@ import UIKit
 import GoogleMobileAds
 
 /// 画面の一番下に置く AdMob バナー。高さは 50pt 固定で、縦に伸びないようにする。
+/// 広告が来るまでは地の色のまま（灰色の箱を出さない）。
 struct BannerAdView: UIViewRepresentable {
     /// 下に足す高さ。必ず有限値にする。
     static let height: CGFloat = 50
@@ -14,6 +15,8 @@ struct BannerAdView: UIViewRepresentable {
         banner.adUnitID = Self.adUnitID
         banner.rootViewController = Self.rootViewController
         banner.backgroundColor = UIColor(Night.canvasDeep)
+        banner.alpha = 0
+        banner.delegate = context.coordinator
         banner.load(GADRequest())
         return banner
     }
@@ -21,6 +24,23 @@ struct BannerAdView: UIViewRepresentable {
     func updateUIView(_ uiView: GADBannerView, context: Context) {
         if uiView.rootViewController == nil {
             uiView.rootViewController = Self.rootViewController
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    final class Coordinator: NSObject, GADBannerViewDelegate {
+        func bannerViewDidReceiveAd(_ bannerView: GADBannerView) {
+            UIView.animate(withDuration: 0.3) {
+                bannerView.alpha = 1
+            }
+        }
+
+        func bannerView(_ bannerView: GADBannerView, didFailToReceiveAdWithError error: Error) {
+            // 出せないときは、何も置かない（灰色の箱を残さない）。
+            bannerView.alpha = 0
         }
     }
 

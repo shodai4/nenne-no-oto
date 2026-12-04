@@ -60,6 +60,12 @@ struct ContentView: View {
         }
         .onAppear {
             rewarded.preload()
+            #if DEBUG
+            // CI の画面確認用。Debug ビルドだけの入口。
+            if ProcessInfo.processInfo.arguments.contains("--smoke-unlock") {
+                showUnlock = true
+            }
+            #endif
         }
     }
 
