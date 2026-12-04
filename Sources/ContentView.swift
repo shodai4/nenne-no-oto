@@ -1,0 +1,189 @@
+import SwiftUI
+
+/// 一枚だけの画面。タイルを押した瞬間に鳴る。
+struct ContentView: View {
+    @EnvironmentObject private var engine: SoundEngine
+    @EnvironmentObject private var pro: ProStore
+
+    @State private var showPaywall = false
+    @State private var toast: String?
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 7), count: 4)
+
+    var body: some View {
+        ZStack {
+            Night.canvas.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                header
+                soundGrid
+                bottomBar
+                if !pro.isPro {
+                    BannerAdView()
+                        .frame(width: 320, height: BannerAdView.height)
+                        .frame(maxWidth: .infinity)
+                        .background(Night.canvasDeep)
+                        .background(Night.canvasDeep.ignoresSafeArea(edges: .bottom))
+                }
+            }
+
+            if let toast {
+                Text(toast)
+                    .font(Night.font(12))
+                    .foregroundStyle(Night.ink)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Night.panelSoft)
+                    .overlay(Rectangle().strokeBorder(Night.line, lineWidth: 1))
+                    .padding(.bottom, 120)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .transition(.opacity)
+            }
+        }
+        .sheet(isPresented: $showPaywall) {
+            PaywallSheet()
+        }
+    }
+
+    // MARK: - 上
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            PixelArtView.mascot(size: 36)
+            Text("ねんねの音")
+                .font(Night.font(13))
+                .foregroundStyle(Night.inkSoft)
+            Spacer(minLength: 0)
+            Button {
+                showPaywall = true
+            } label: {
+                PixelSymbol(kind: .star, size: 18, color: pro.isPro ? Night.moon : Night.inkDim)
+                    .frame(width: 40, height: 34)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .opacity(pro.isPro ? 1 : 0.9)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 4)
+        .padding(.bottom, 4)
+    }
+
+    // MARK: - タイル
+
+    private var soundGrid: some View {
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: 7) {
+                ForEach(SoundCatalog.all) { sound in
+                    tile(sound)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 2)
+            .padding(.bottom, 12)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func tile(_ sound: NenneSound) -> some View {
+        let isActive = engine.activeIDs.contains(sound.id)
+        let isLocked = !SoundCatalog.isUnlocked(sound.id, isPro: pro.isPro)
+
+        return Button {
+            handle(engine.toggle(sound, isPro: pro.isPro), sound: sound)
+        } label: {
+            VStack(spacing: 4) {
+                PixelArtView(sound: sound.id, size: 34, opacity: isLocked ? 0.35 : 1)
+                Text(sound.label)
+                    .font(Night.font(10))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(isActive ? Night.moon : (isLocked ? Night.inkDim : Night.inkSoft))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(isActive ? Night.panelOn : Night.panel)
+            .overlay(
+                Rectangle()
+                    .strokeBorder(isActive ? Night.moon : Night.line, lineWidth: isActive ? 2 : 1)
+            )
+            .shadow(color: isActive ? Night.moon.opacity(0.25) : .clear, radius: 5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(sound.label)
+        .accessibilityValue(isActive ? "なっている" : "")
+    }
+
+    private func handle(_ outcome: ToggleOutcome, sound: NenneSound) {
+        switch outcome {
+        case .locked:
+            showPaywall = true
+        case .full:
+            flash("3つまで")
+        case .started, .replaced, .stopped:
+            break
+        }
+    }
+
+    private func flash(_ text: String) {
+        withAnimation(.easeOut(duration: 0.15)) { toast = text }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_400_000_000)
+            withAnimation(.easeIn(duration: 0.2)) {
+                if toast == text { toast = nil }
+            }
+        }
+    }
+
+    // MARK: - 下
+
+    private var bottomBar: some View {
+        VStack(spacing: 9) {
+            HStack(spacing: 6) {
+                PixelSymbol(kind: .clock, size: 16, color: Night.inkDim)
+                    .padding(.trailing, 2)
+                ForEach(TimerChoice.allCases) { choice in
+                    NightChip(title: choice.title, selected: engine.timerChoice == choice) {
+                        engine.timerChoice = choice
+                    }
+                }
+            }
+
+            HStack(spacing: 10) {
+                PixelSymbol(kind: .speaker, size: 17, color: Night.inkDim)
+                Slider(value: $engine.volume, in: 0...1)
+                    .tint(Night.moon)
+                    .frame(maxWidth: .infinity)
+
+                Button {
+                    engine.stopAll()
+                } label: {
+                    PixelSymbol(kind: .stop, size: 18, color: engine.isPlaying ? Night.moon : Night.inkDim)
+                        .frame(width: 46, height: 34)
+                        .background(engine.isPlaying ? Night.panelSoft : Night.panel)
+                        .overlay(
+                            Rectangle().strokeBorder(engine.isPlaying ? Night.moon : Night.line, lineWidth: 1)
+                        )
+                }
+                .buttonStyle(PressStyle())
+                .disabled(!engine.isPlaying)
+                .accessibilityLabel("とめる")
+            }
+        }
+        .padding(.horizontal, 13)
+        .padding(.top, 9)
+        .padding(.bottom, 7)
+        .background(Night.panel.opacity(0.45))
+        .overlay(alignment: .top) {
+            Rectangle().fill(Night.lineSoft).frame(height: 1)
+        }
+    }
+}
+
+#Preview {
+    ContentView()
+        .environmentObject(SoundEngine())
+        .environmentObject(ProStore())
+        .preferredColorScheme(.dark)
+}

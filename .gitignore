@@ -1,0 +1,10 @@
+build/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+.DS_Store
+xcuserdata/
+.tmp/
+__pycache__/
+Vendor/
+scripts/preview/
