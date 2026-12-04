@@ -1,6 +1,6 @@
 # ねんねの音 — 音源の出典とライセンス
 
-最終確認日: 2026-12-04（すべての音源ページで、ライセンスが **CC0（Public Domain）** であることを直接確認済み）
+最終確認日: 2026-12-05（すべての音源ページで、ライセンスが **CC0（Public Domain）** であることを直接確認済み）
 
 - 本アプリの音源は、**CC0 の実録音25音**と、**このリポジトリの `scripts/generate_sounds.py` で作る純ノイズ3音**だけで構成しています。
 - CC BY / CC BY-SA / 非商用ライセンスの音源は **1つも使っていません**。
@@ -25,12 +25,12 @@
 | せんぷうき `fan` | fan.m4a | https://freesound.org/people/unfa/sounds/170870/ | 同上（CC0） | unfa | 扇風機を回したまま約1分（編集なし） |
 | せんたく `washing_machine` | washing_machine.m4a | https://freesound.org/people/kyles/sounds/637933/ | 同上（CC0） | kyles | 洗濯機の回転（近接・ループ向けに整音） |
 | ビニール `plastic_bag` | plastic_bag.m4a | https://freesound.org/people/gmodeath/sounds/278125/ | 同上（CC0） | gmodeath | ビニール袋がこすれる音（Tascam DR-05） |
-| ラーメン `slurp` | slurp.m4a | https://freesound.org/people/Chelly01/sounds/541108/ | 同上（CC0） | Chelly01 | ストローですする音（Rode NT5） |
+| ラーメン `slurp` | slurp.m4a | https://freesound.org/people/macdaddyno1/sounds/382576/ | 同上（CC0） | macdaddyno1 | 家族でラーメンをすする音（実録音・15.7秒） |
 | しんおん `heartbeat` | heartbeat.wav | https://commons.wikimedia.org/wiki/File:Human_heart_rate.flac | Commons API の `LicenseShortName: CC0` | Wilfredo Rodríguez (Wilfredor) | 心音の聴診録音 |
 | おなか `womb` | womb.wav | https://freesound.org/people/SignatureSoundsOrg/sounds/871122/ | 同上（CC0） | SignatureSoundsOrg | 胎児の心音（ドップラー装置で録音） |
-| シーシー `shushing` | shushing.wav | https://freesound.org/people/akoecreative/sounds/790619/ | 同上（CC0） | akoecreative | 赤ちゃんをあやす女性の「シー、シー、シー」 |
+| ふね `boat` | boat.m4a | https://freesound.org/people/myLoop/sounds/851577/ | 同上（CC0） | myLoop | 湖の帆船のキャビン。船体に当たる穏やかな波と、ときどき軋む音（シームレスループ） |
 | でんしゃ `train` | train.m4a | https://freesound.org/people/prospekt42/sounds/712292/ | 同上（CC0） | prospekt42 | インドの寝台車（エアコン付き・空車）の車内音 |
-| くるま `car` | car.m4a | https://freesound.org/people/Daphne_in_Wonderland/sounds/383476/ | 同上（CC0） | Daphne_in_Wonderland | 一定速度で走る車の車内音 |
+| くるま `car` | car.m4a | https://freesound.org/people/BlondPanda/sounds/778380/ | 同上（CC0） | BlondPanda | 一定速度で走る車内の低いロードノイズ（2:19・ステレオ） |
 | オルゴール `music_box` | music_box.wav | https://freesound.org/people/Flying_Deer_Fx/sounds/369405/ | 同上（CC0） | Flying_Deer_Fx | 実物のオルゴールで弾いた ブラームス ワルツ 作品39-3 |
 | シャワー `shower` | shower.m4a | https://freesound.org/people/ConBlast/sounds/563003/ | 同上（CC0） | ConBlast | シャワーの湯（静かめの設定） |
 | そよかぜ `breeze` | breeze.m4a | https://freesound.org/people/Sadiquecat/sounds/864385/ | 同上（CC0） | Sadiquecat | 木々をわたる風（フランス・キアン） |
@@ -53,13 +53,13 @@
 
 1. **区間選び**: 0.5秒ごとの音量を計算し、いちばん平坦な区間を切り出す。
 2. **ループの作り方**
-   - `periodic`（時計・心音・鈴虫・おなか・シーシー）: 拍の周期を測り、**拍の整数倍**で切って、拍と拍のあいだの静かなところで継ぐ。継ぎ目の1拍が曲中の1拍と同じ長さになるよう、長さをサンプル単位で調整。
+   - `periodic`（時計・心音・鈴虫・おなか）: 拍の周期を測り、**拍の整数倍**で切って、拍と拍のあいだの静かなところで継ぐ。継ぎ目の1拍が曲中の1拍と同じ長さになるよう、長さをサンプル単位で調整。
    - `steady`（雨・家電・水など）: 等パワーのクロスフェードで環にする。
    - `quietcut`（オルゴール）: 長さを変えず、いちばん静かなところで切る。
    - `whole`（時計・水滴ループ）: 素材そのものがループなので、そのまま使う。
 3. **音量そろえ**: 鳴っている時間帯の RMS を 0.09 前後に統一。粒の多い音はカタログ側の `gain` で微調整。
 4. **高域チェック**: 12kHz 以上のエネルギー比を測り、耳に刺さらないよう 15kHz でローパス。
-5. **形式**: ループの精度が要る7音は **WAV（PCM 44.1kHz/16bit/モノラル）**、それ以外は AAC 96kbps。
+5. **形式**: ループの精度が要る6音は **WAV（PCM 44.1kHz/16bit/モノラル）**、それ以外は AAC 96kbps。
    AAC は端に詰め物（エンコーダ遅延）が入るため、何周もループすると拍がずれる。WAV はサンプル数が1つも変わらない。
 6. **点検**: `docs/loop-check.md`（`build_sounds.py` が自動生成）と `scripts/verify_loops.py`（CI）で、
    サンプル数・拍の整数倍・継ぎ目の静かさを数値で確認している。

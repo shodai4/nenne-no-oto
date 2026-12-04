@@ -48,12 +48,12 @@ get fs_fan.mp3 "https://cdn.freesound.org/previews/170/170870_1038806-hq.mp3"
 get fs_washing_machine.mp3 "https://cdn.freesound.org/previews/637/637933_612689-hq.mp3"
 #   ビニール袋
 get fs_plastic_bag.mp3 "https://cdn.freesound.org/previews/278/278125_2412207-hq.mp3"
-#   シーシー（赤ちゃんをあやす「シー」）
-get fs_shushing.mp3 "https://cdn.freesound.org/previews/790/790619_16437131-hq.mp3"
+#   ふね（湖の帆船のキャビン・船体に当たる波）
+get fs_boat.mp3 "https://cdn.freesound.org/previews/851/851577_18387771-hq.mp3"
 #   おなか（胎児の心音・ドップラー）
 get fs_womb.mp3 "https://cdn.freesound.org/previews/871/871122_19205925-hq.mp3"
-#   車の中
-get fs_car.mp3 "https://cdn.freesound.org/previews/383/383476_667113-hq.mp3"
+#   くるま（一定速度で走る車内のロードノイズ）
+get fs_car_road.mp3 "https://cdn.freesound.org/previews/778/778380_8927049-hq.mp3"
 #   シャワー
 get fs_shower.mp3 "https://cdn.freesound.org/previews/563/563003_12494300-hq.mp3"
 #   そよかぜ（木々をわたる風）
@@ -62,7 +62,7 @@ get fs_breeze.mp3 "https://cdn.freesound.org/previews/864/864385_5287430-hq.mp3"
 get fs_train.mp3 "https://cdn.freesound.org/previews/712/712292_6742895-hq.mp3"
 #   オルゴール（ブラームス ワルツ 作品39-3）
 get fs_music_box.mp3 "https://cdn.freesound.org/previews/369/369405_6812364-hq.mp3"
-#   ラーメン（すする音）
-get fs_slurp.mp3 "https://cdn.freesound.org/previews/541/541108_10965611-hq.mp3"
+#   ラーメン（家族でラーメンをすする音）
+get fs_ramen.mp3 "https://cdn.freesound.org/previews/382/382576_313780-hq.mp3"
 
 echo "done: $DEST"

@@ -24,7 +24,7 @@ enum SoundID: String, CaseIterable, Codable, Identifiable {
     case slurp
     case heartbeat
     case womb
-    case shushing
+    case boat
     case train
     case car
     case musicBox = "music_box"
@@ -76,7 +76,7 @@ enum SoundCatalog {
         NenneSound(id: .slurp, label: "ラーメン", isFree: false, gain: 1.80),
         NenneSound(id: .heartbeat, label: "しんおん", isFree: true, gain: 1.00),
         NenneSound(id: .womb, label: "おなか", isFree: false, gain: 1.00),
-        NenneSound(id: .shushing, label: "シーシー", isFree: false, gain: 1.30),
+        NenneSound(id: .boat, label: "ふね", isFree: false, gain: 1.10),
         NenneSound(id: .train, label: "でんしゃ", isFree: false, gain: 1.00),
         NenneSound(id: .car, label: "くるま", isFree: false, gain: 1.00),
         NenneSound(id: .musicBox, label: "オルゴール", isFree: false, gain: 1.00),
@@ -103,7 +103,7 @@ enum SoundCatalog {
     /// 拍（周期）をずらさずにループさせたい音。WAV（PCM）で同梱する。
     /// AAC は端に詰め物が入り、何周も繰り返すと拍がずれていくため。
     static let loopCriticalIDs: Set<SoundID> = [
-        .clock, .heartbeat, .nightInsects, .tapWater, .musicBox, .womb, .shushing,
+        .clock, .heartbeat, .nightInsects, .tapWater, .musicBox, .womb,
     ]
 
     static func isLoopCritical(_ id: SoundID) -> Bool {

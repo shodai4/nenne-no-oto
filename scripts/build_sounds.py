@@ -10,7 +10,7 @@
                 リズムのない環境音（雨・家電・水 など）。
     quietcut  … 区間の長さを変えず、いちばん静かなところで切る（曲もの・水滴）。
     whole     … 素材そのものがループ（時計・水滴ループ）。
-- ループの精度が要る7音は WAV（PCM）、それ以外は AAC（.m4a）で書き出す。
+- ループの精度が要る6音は WAV（PCM）、それ以外は AAC（.m4a）で書き出す。
 
 実行: python3 scripts/build_sounds.py [--keep-wav]
       docs/loop-check.md と scripts/sound_spec.json も書き出す。
@@ -65,10 +65,10 @@ REAL: dict[str, dict] = {
     "washing_machine": dict(src="fs_washing_machine.mp3", mode="steady",
                             seconds=16.0, xf=1.0),
     "plastic_bag": dict(src="fs_plastic_bag.mp3", mode="steady", seconds=16.0, xf=1.2),
-    "slurp": dict(src="fs_slurp.mp3", mode="steady", seconds=16.0, xf=1.2),
+    "slurp": dict(src="fs_ramen.mp3", mode="steady", seconds=15.4, xf=1.2),
     "womb": dict(src="fs_womb.mp3", mode="periodic", seconds=16.0),
-    "shushing": dict(src="fs_shushing.mp3", mode="periodic", seconds=16.3),
-    "car": dict(src="fs_car.mp3", mode="steady", seconds=20.0, xf=1.5),
+    "boat": dict(src="fs_boat.mp3", mode="steady", seconds=20.0, xf=1.5),
+    "car": dict(src="fs_car_road.mp3", mode="steady", seconds=20.0, xf=1.5),
     "shower": dict(src="fs_shower.mp3", mode="steady", seconds=9.3, xf=1.0),
     "breeze": dict(src="fs_breeze.mp3", mode="steady", seconds=20.0, xf=1.5),
 }
@@ -76,7 +76,7 @@ REAL: dict[str, dict] = {
 # ループの精度が要る音は WAV（PCM）。AAC のエンコーダ詰め物で継ぎ目がずれない。
 # （ALAC も試したが、ffmpeg の CAF 書き出しが末尾を落とすことがあるため、確実な PCM にする）
 LOOP_CRITICAL = {"clock", "heartbeat", "night_insects", "tap_water", "music_box",
-                 "womb", "shushing"}
+                 "womb"}
 
 TARGET_RMS = 0.10
 
@@ -268,8 +268,7 @@ def build_periodic(x: np.ndarray, seconds: float, period: float | None,
                          win=int(0.04 * SR))
 
     # 継ぎ目の1拍が、曲中の1拍と同じ長さになるよう、長さを微調整する。
-    # 人がしゃべる「シーシー」のように拍がそろっていない音では調整しない
-    # （無理にそろえると、かえって「シー」が1つ抜けた感じになる）。
+    # 拍がそろっていない音では調整しない（無理にそろえると、かえって拍が1つ抜けた感じになる）。
     gaps = np.diff(found)
     iqr = float(np.subtract(*np.percentile(gaps, [75, 25]))) if len(gaps) else 9.9
     regular = (len(gaps) > 4

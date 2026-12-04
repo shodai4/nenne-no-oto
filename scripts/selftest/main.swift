@@ -66,13 +66,13 @@ check(MixPolicy.decide(tapped: .waves, active: [.rain, .fan, .bonfire], mix: fal
 // MARK: - 同梱する音源ファイル
 
 // ループの精度が要る音は WAV（PCM）、それ以外は m4a。名前と形式が SoundID とそろっているか。
-check(SoundCatalog.loopCriticalIDs.count == 7, "WAV にする音が7個ではない: \(SoundCatalog.loopCriticalIDs.count)")
+check(SoundCatalog.loopCriticalIDs.count == 6, "WAV にする音が6個ではない: \(SoundCatalog.loopCriticalIDs.count)")
 let soundsDirectory = URL(fileURLWithPath: "Resources/Sounds")
 let files = (try? FileManager.default.contentsOfDirectory(atPath: soundsDirectory.path)) ?? []
 let wavs = Set(files.filter { $0.hasSuffix(".wav") }.map { String($0.dropLast(4)) })
 let m4as = Set(files.filter { $0.hasSuffix(".m4a") }.map { String($0.dropLast(4)) })
-check(wavs.count == 7, "wav が7個ではない: \(wavs.count)")
-check(m4as.count == 21, "m4a が21個ではない: \(m4as.count)")
+check(wavs.count == 6, "wav が6個ではない: \(wavs.count)")
+check(m4as.count == 22, "m4a が22個ではない: \(m4as.count)")
 check(wavs.isDisjoint(with: m4as), "同じ音が wav と m4a の両方にある")
 for sound in all {
     let isLoopCritical = SoundCatalog.isLoopCritical(sound.id)

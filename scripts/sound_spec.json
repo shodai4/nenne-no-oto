@@ -1,4 +1,11 @@
 {
+ "boat": {
+  "container": "m4a",
+  "mode": "steady",
+  "period": null,
+  "samples": 815850,
+  "seconds": 18.5
+ },
  "bonfire": {
   "container": "m4a",
   "mode": "steady",
@@ -104,19 +111,12 @@
   "samples": 366030,
   "seconds": 8.3
  },
- "shushing": {
-  "container": "wav",
-  "mode": "periodic",
-  "period": 1.6400000000000001,
-  "samples": 723240,
-  "seconds": 16.4
- },
  "slurp": {
   "container": "m4a",
   "mode": "steady",
   "period": null,
-  "samples": 652680,
-  "seconds": 14.8
+  "samples": 626220,
+  "seconds": 14.2
  },
  "stream": {
   "container": "m4a",
