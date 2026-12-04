@@ -135,17 +135,20 @@ struct ContentView: View {
                 showUnlock = true
             }
         } label: {
-            PixelSymbol(kind: .stack, size: 15,
-                        color: on ? Night.moon : (entitled ? Night.inkSoft : Night.inkDim))
-                .frame(width: 38, height: 34)
-                .background(on ? Night.panelOn : Color.clear)
-                .overlay(Rectangle().strokeBorder(on ? Night.moon : Color.clear, lineWidth: 1))
+            Text("かさねる")
+                .font(Night.font(10))
+                .foregroundStyle(on ? Night.canvasDeep : (entitled ? Night.inkSoft : Night.inkDim))
+                .lineLimit(1)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 5)
+                .background(on ? Night.moon : Night.panelSoft)
+                .overlay(Rectangle().strokeBorder(on ? Night.moon : Night.line, lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel("かさねる")
         .accessibilityValue(on ? "オン" : "オフ")
-        .opacity(entitled ? 1 : 0.6)
+        .opacity(entitled ? 1 : 0.55)
     }
 
     // MARK: - タイル
