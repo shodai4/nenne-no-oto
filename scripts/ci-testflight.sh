@@ -24,6 +24,11 @@ import pathlib, re, subprocess, sys
 
 sound_dir = pathlib.Path("Resources/Sounds")
 catalog = pathlib.Path("Sources/SoundCatalog.swift").read_text()
+# enum SoundID の case から rawValue（＝ファイル名）を拾う
+block = catalog.split("enum SoundID", 1)[1].split("var fileName", 1)[0]
+names = set()
+for case, raw in re.findall(r'case (\w+)(?: = "([^"]+)")?', block):
+    names.add(raw or case)
 files = sorted(sound_dir.glob("*.m4a"))
 print(f"m4a files: {len(files)}")
 expected = 28
@@ -34,7 +39,7 @@ for path in files:
     out = subprocess.run(["afinfo", str(path)], capture_output=True, text=True).stdout
     m = re.search(r"estimated duration: ([0-9.]+) sec", out)
     dur = float(m.group(1)) if m else 0.0
-    fmt = re.search(r"Data format:\s+(\d+) ch, ([0-9]+) Hz", out)
+    fmt = re.search(r"Data format:\s+(\d+) ch,\s+([0-9]+) Hz", out)
     ch, hz = (int(fmt.group(1)), int(fmt.group(2))) if fmt else (0, 0)
     problems = []
     if dur < 5:
@@ -45,7 +50,7 @@ for path in files:
         problems.append(f"rate={hz}")
     if ch != 1:
         problems.append(f"channels={ch}")
-    if f'"{path.stem}"' not in catalog:
+    if path.stem not in names:
         problems.append("SoundCatalog に名前がない")
     print(f"  {path.name:20s} {dur:5.2f}s {hz}Hz {ch}ch {'NG ' + ','.join(problems) if problems else 'OK'}")
     if problems:
