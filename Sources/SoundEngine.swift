@@ -115,8 +115,10 @@ final class SoundEngine: ObservableObject {
 
     /// タイルを押したときの入口。押した瞬間から鳴る。
     /// 何が起きるかは MixPolicy が決める（自己テストで確認している）。
+    /// かさねるは、ひらいているとき（Pro／おためし中）だけ効く。
     func toggle(_ sound: NenneSound, isPro: Bool) -> ToggleOutcome {
-        switch MixPolicy.decide(tapped: sound.id, active: order, mix: mixMode, entitled: isPro) {
+        switch MixPolicy.decide(tapped: sound.id, active: order,
+                                mix: mixMode && isPro, entitled: isPro) {
         case .locked:
             return .locked
         case .stop(let id):
