@@ -12,7 +12,7 @@ check(all.count == 28, "音が28個ではない: \(all.count)")
 check(Set(all.map(\.id)).count == all.count, "同じ音が重複している")
 check(SoundCatalog.freeIDs.count == 4, "無料の音が4個ではない: \(SoundCatalog.freeIDs.count)")
 check(all.filter(\.isFree).count == 4, "isFree の数が4個ではない")
-check(all.filter { !$0.isFree }.count == 21, "Proの音が21個ではない")
+check(all.filter { !$0.isFree }.count == 24, "Proの音が24個ではない")
 check(SoundID.allCases.count == 28, "SoundID が28個ではない: \(SoundID.allCases.count)")
 check(Set(all.map(\.id)) == Set(SoundID.allCases), "SoundCatalog と SoundID が一致しない")
 
