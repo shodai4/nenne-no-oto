@@ -26,6 +26,8 @@ struct UnlockSheet: View {
             .padding(.horizontal, 8)
             .padding(.top, 6)
 
+            Spacer(minLength: 0)
+
             VStack(spacing: 14) {
                 PixelArtView.mascot(size: 84)
 

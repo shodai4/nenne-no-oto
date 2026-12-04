@@ -122,17 +122,23 @@ struct ContentView: View {
     // MARK: - タイル
 
     private var soundGrid: some View {
-        ScrollView {
-            LazyVGrid(columns: columns, spacing: 7) {
-                ForEach(SoundCatalog.all) { sound in
-                    tile(sound)
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    LazyVGrid(columns: columns, spacing: 7) {
+                        ForEach(SoundCatalog.all) { sound in
+                            tile(sound)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    Spacer(minLength: 0)
                 }
+                .frame(minHeight: proxy.size.height)
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 2)
-            .padding(.bottom, 12)
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
     }
 
     private func tile(_ sound: NenneSound) -> some View {
