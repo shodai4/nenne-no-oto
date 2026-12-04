@@ -291,8 +291,8 @@ final class SoundEngine: ObservableObject {
     }
 
     static func soundURL(for sound: NenneSound) -> URL? {
-        Bundle.main.url(forResource: sound.fileName, withExtension: sound.fileExtension, subdirectory: "Sounds")
-            ?? Bundle.main.url(forResource: sound.fileName, withExtension: sound.fileExtension)
+        Bundle.main.url(forResource: sound.id.fileName, withExtension: sound.id.fileExtension, subdirectory: "Sounds")
+            ?? Bundle.main.url(forResource: sound.id.fileName, withExtension: sound.id.fileExtension)
     }
 
     // MARK: - 割り込み（電話・イヤホン抜き）
