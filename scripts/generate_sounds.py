@@ -692,6 +692,50 @@ def make_music_box() -> np.ndarray:
     return lowpass(x, 6000)
 
 
+
+def make_shower() -> np.ndarray:
+    """シャワー。細かい水しぶきと、粒の跳ねる音。"""
+    r = rng(131)
+    dur = 12.0
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+
+    body = lowpass(r.normal(0, 1, n), 5200) * 0.55
+    hiss = highpass(lowpass(r.normal(0, 1, n), 11000), 2500) * 0.30
+    x = (body + hiss) * (0.96 + 0.04 * np.sin(2 * np.pi * 0.11 * t))
+
+    for _ in range(260):
+        start = int(r.uniform(0.0, dur - 0.05) * SR)
+        length = int(r.uniform(0.004, 0.018) * SR)
+        if start + length >= n:
+            continue
+        freq = r.uniform(1500, 7000)
+        tt = np.arange(length) / SR
+        env = np.exp(-tt / r.uniform(0.002, 0.006))
+        x[start:start + length] += np.sin(2 * np.pi * freq * tt) * env * r.uniform(0.03, 0.14)
+
+    # 配管の低い唸り
+    x += 0.05 * np.sin(2 * np.pi * 95 * t)
+    return x
+
+
+def make_breeze() -> np.ndarray:
+    """そよかぜ。ゆっくり寄せては返す、やわらかい風。"""
+    r = rng(137)
+    dur = 14.0
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+
+    base = highpass(lowpass(r.normal(0, 1, n), 3800), 180)
+    swell = 0.55 + 0.45 * (0.5 + 0.5 * np.sin(2 * np.pi * 0.07 * t + 1.2)) * (
+        0.6 + 0.4 * np.sin(2 * np.pi * 0.031 * t)
+    )
+    leaves = highpass(lowpass(r.normal(0, 1, n), 9000), 4000) * 0.25 * (
+        0.5 + 0.5 * np.sin(2 * np.pi * 0.13 * t + 0.4)
+    )
+    return base * swell + leaves
+
+
 SOUNDS = [
     # name, builder, crossfade, target rms
     ("white_noise", make_white_noise, 0.9, 0.120),
@@ -719,6 +763,8 @@ SOUNDS = [
     ("train", make_train, 1.2, 0.115),
     ("car", make_car, 0.9, 0.115),
     ("music_box", make_music_box, 0.6, 0.110),
+    ("shower", make_shower, 1.0, 0.115),
+    ("breeze", make_breeze, 1.2, 0.110),
 ]
 
 

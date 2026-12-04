@@ -4,41 +4,60 @@ import GoogleMobileAds
 
 /// 1時間おためしのためのリワード広告。
 /// 全画面広告はこのユーザーが自分で選んだときだけ出す（勝手には出さない）。
+///
+/// 読み込みに失敗しても「よみこみちゅう」のまま固まらないよう、
+/// 少しずつ間隔をあけて自動で読み直し、だめなときは画面側で
+/// 「いまは みられません」と出して、もう一度押せるようにしている。
 final class RewardedAdManager: NSObject, ObservableObject, GADFullScreenContentDelegate {
     /// ねんねの音_リワード_1時間
     static let adUnitID = "ca-app-pub-5739782559889389/5855277422"
 
-    @Published private(set) var isReady = false
-    @Published private(set) var isLoading = false
+    enum Status: Equatable {
+        /// まだ読み込みを始めていない。
+        case idle
+        /// 読み込み中。
+        case loading
+        /// 押せばすぐ出せる。
+        case ready
+        /// 何度か試して取れなかった。少し待ってから、また読み直す。
+        case unavailable
+    }
+
+    @Published private(set) var status: Status = .idle
+
+    var isReady: Bool { status == .ready }
+    var isLoading: Bool { status == .loading }
 
     private var ad: GADRewardedAd?
     private var onReward: (() -> Void)?
     private var onDismiss: (() -> Void)?
 
+    private var retryWork: DispatchWorkItem?
+    private var retryIndex = 0
+    /// SDK の準備待ちを数えた回数（待ちすぎたら普通の再試行に切り替える）。
+    private var initWaits = 0
+
+    /// 失敗したときの読み直し間隔（秒）。だんだん延ばす。
+    private let retryDelays: [TimeInterval] = [4, 12, 30, 60, 120]
+
     /// 先に読み込んでおく。押した瞬間に始められるように。
-    func preload() {
-        guard ad == nil, !isLoading else { return }
-        isLoading = true
-        GADRewardedAd.load(withAdUnitID: Self.adUnitID, request: GADRequest()) { [weak self] ad, error in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.isLoading = false
-                if let error {
-                    print("RewardedAd load failed: \(error.localizedDescription)")
-                    self.isReady = false
-                    return
-                }
-                ad?.fullScreenContentDelegate = self
-                self.ad = ad
-                self.isReady = ad != nil
-            }
+    /// - Parameter force: 失敗後にユーザーが押し直したときは、待ち時間を飛ばしてすぐ試す。
+    func preload(force: Bool = false) {
+        if force {
+            retryWork?.cancel()
+            retryWork = nil
+            retryIndex = 0
+            if status == .unavailable { status = .idle }
         }
+        guard ad == nil, status != .loading, retryWork == nil else { return }
+        load()
     }
 
     /// 見せる。見終わって報酬の条件を満たしたときだけ onReward を呼ぶ。
     func present(onReward: @escaping () -> Void, onDismiss: (() -> Void)? = nil) {
         guard let ad else {
-            preload()
+            // まだ取れていない。取り直しを始めて、画面には「みられません」を出させる。
+            preload(force: true)
             onDismiss?()
             return
         }
@@ -49,11 +68,68 @@ final class RewardedAdManager: NSObject, ObservableObject, GADFullScreenContentD
         self.onReward = onReward
         self.onDismiss = onDismiss
         self.ad = nil
-        isReady = false
+        status = .idle
         ad.present(fromRootViewController: root) { [weak self] in
             self?.onReward?()
             self?.onReward = nil
         }
+    }
+
+    // MARK: - 読み込み
+
+    private func load() {
+        retryWork?.cancel()
+        retryWork = nil
+        guard ad == nil else { return }
+
+        // 起動直後はまだ SDK の準備が終わっていないことがある。
+        // そのまま読みにいくと必ず失敗するので、終わるまで少し待つ。
+        if GADMobileAds.sharedInstance().initializationStatus == nil, initWaits < 25 {
+            initWaits += 1
+            status = .loading
+            scheduleRetry(after: 0.4, advance: false)
+            return
+        }
+        initWaits = 0
+
+        status = .loading
+        GADRewardedAd.load(withAdUnitID: Self.adUnitID, request: GADRequest()) { [weak self] ad, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let error {
+                    print("RewardedAd load failed: \(error.localizedDescription)")
+                    self.ad = nil
+                    self.status = .unavailable
+                    self.scheduleRetry(after: self.currentDelay(), advance: true)
+                    return
+                }
+                guard let ad else {
+                    self.status = .unavailable
+                    self.scheduleRetry(after: self.currentDelay(), advance: true)
+                    return
+                }
+                ad.fullScreenContentDelegate = self
+                self.ad = ad
+                self.status = .ready
+                self.retryIndex = 0
+            }
+        }
+    }
+
+    private func currentDelay() -> TimeInterval {
+        retryDelays[min(retryIndex, retryDelays.count - 1)]
+    }
+
+    private func scheduleRetry(after seconds: TimeInterval, advance: Bool) {
+        retryWork?.cancel()
+        if advance { retryIndex += 1 }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.retryWork = nil
+            self.load()
+        }
+        retryWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
 
     // MARK: - GADFullScreenContentDelegate

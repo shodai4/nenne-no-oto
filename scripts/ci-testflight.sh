@@ -18,51 +18,42 @@ echo "== Toolchain"
 xcodebuild -version
 ls -d /Applications/Xcode*.app || true
 
-echo "== 音源の点検（25音・44.1kHz/16bit/モノラル・シームレスループ）"
-python3 - <<'PY'
-import pathlib, sys, wave
+echo "== 音源の点検（28音・44.1kHz/モノラル・ループ用の長さ）"
+python3 - <<'PYEOF'
+import pathlib, re, subprocess, sys
 
 sound_dir = pathlib.Path("Resources/Sounds")
 catalog = pathlib.Path("Sources/SoundCatalog.swift").read_text()
-files = sorted(sound_dir.glob("*.wav"))
-print(f"wav files: {len(files)}")
-expected = 25
-ok = True
-if len(files) != expected:
+files = sorted(sound_dir.glob("*.m4a"))
+print(f"m4a files: {len(files)}")
+expected = 28
+ok = len(files) == expected
+if not ok:
     print(f"ERROR: 音源が {expected} 個ではない: {len(files)}")
-    ok = False
-total_seconds = 0.0
 for path in files:
-    with wave.open(str(path)) as handle:
-        channels = handle.getnchannels()
-        width = handle.getsampwidth()
-        rate = handle.getframerate()
-        frames = handle.getnframes()
-    seconds = frames / rate
-    total_seconds += seconds
-    name = path.stem
+    out = subprocess.run(["afinfo", str(path)], capture_output=True, text=True).stdout
+    m = re.search(r"estimated duration: ([0-9.]+) sec", out)
+    dur = float(m.group(1)) if m else 0.0
+    fmt = re.search(r"Data format:\s+(\d+) ch, ([0-9]+) Hz", out)
+    ch, hz = (int(fmt.group(1)), int(fmt.group(2))) if fmt else (0, 0)
     problems = []
-    if channels != 1:
-        problems.append(f"channels={channels}")
-    if width != 2:
-        problems.append(f"sampwidth={width}")
-    if rate != 44100:
-        problems.append(f"rate={rate}")
-    if seconds < 5:
-        problems.append(f"too short {seconds:.1f}s")
-    if f'"{name}"' not in catalog and f'case {name}' not in catalog:
+    if dur < 5:
+        problems.append(f"too short {dur:.1f}s")
+    if dur > 25:
+        problems.append(f"too long {dur:.1f}s")
+    if hz != 44100:
+        problems.append(f"rate={hz}")
+    if ch != 1:
+        problems.append(f"channels={ch}")
+    if f'"{path.stem}"' not in catalog:
         problems.append("SoundCatalog に名前がない")
-    flag = " ".join(problems)
-    print(f"  {path.name:20s} {seconds:5.2f}s {rate}Hz {channels}ch {width * 8}bit {'NG ' + flag if flag else 'OK'}")
+    print(f"  {path.name:20s} {dur:5.2f}s {hz}Hz {ch}ch {'NG ' + ','.join(problems) if problems else 'OK'}")
     if problems:
         ok = False
-        print(f"ERROR: {path.name}: {flag}")
-print(f"total {total_seconds:.1f}s")
-if not ok:
-    sys.exit(1)
-PY
+sys.exit(0 if ok else 1)
+PYEOF
 
-echo "== カタログの自己テスト（25音・無料4・Pro21・WAVのそろい）"
+echo "== カタログの自己テスト（28音・無料4・Pro24・音源のそろい）"
 swiftc -O -o "$RUNNER_TEMP/catalog-selftest" \
   Sources/SoundCatalog.swift scripts/selftest/main.swift
 "$RUNNER_TEMP/catalog-selftest"
@@ -182,8 +173,8 @@ unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/DotGothic16-Regular.ttf" \
   || { echo "ERROR: DotGothic16-Regular.ttf is not in the app bundle"; exit 1; }
 unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Assets.car" \
   || { echo "ERROR: Assets.car is not in the app bundle"; exit 1; }
-unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Sounds/rain.wav" \
-  || { echo "ERROR: Sounds/rain.wav is not in the app bundle"; exit 1; }
+unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Sounds/rain.m4a" \
+  || { echo "ERROR: Sounds/rain.m4a is not in the app bundle"; exit 1; }
 echo "font / Assets.car / Sounds: OK"
 
 echo "== Upload to TestFlight"

@@ -8,12 +8,12 @@ func check(_ condition: Bool, _ message: String) {
 }
 
 let all = SoundCatalog.all
-check(all.count == 25, "音が25個ではない: \(all.count)")
+check(all.count == 28, "音が28個ではない: \(all.count)")
 check(Set(all.map(\.id)).count == all.count, "同じ音が重複している")
 check(SoundCatalog.freeIDs.count == 4, "無料の音が4個ではない: \(SoundCatalog.freeIDs.count)")
 check(all.filter(\.isFree).count == 4, "isFree の数が4個ではない")
 check(all.filter { !$0.isFree }.count == 21, "Proの音が21個ではない")
-check(SoundID.allCases.count == 25, "SoundID が25個ではない: \(SoundID.allCases.count)")
+check(SoundID.allCases.count == 28, "SoundID が28個ではない: \(SoundID.allCases.count)")
 check(Set(all.map(\.id)) == Set(SoundID.allCases), "SoundCatalog と SoundID が一致しない")
 
 for sound in all {
@@ -33,10 +33,11 @@ check(SoundCatalog.isUnlocked(SoundCatalog.defaultID, isPro: false), "最初の�
 // 音源ファイルの名前が SoundID とそろっているか（リポジトリ内のファイルを見る）。
 let soundsDirectory = URL(fileURLWithPath: "Resources/Sounds")
 let files = (try? FileManager.default.contentsOfDirectory(atPath: soundsDirectory.path)) ?? []
-let wavNames = Set(files.filter { $0.hasSuffix(".wav") }.map { String($0.dropLast(4)) })
-check(wavNames.count == 25, "WAV が25個ではない: \(wavNames.count)")
+let audioNames = Set(files.filter { $0.hasSuffix(".m4a") }.map { String($0.dropLast(4)) })
+check(audioNames.count == 28, "m4a が28個ではない: \(audioNames.count)")
 for sound in all {
-    check(wavNames.contains(sound.id.fileName), "WAV がない: \(sound.id.fileName).wav")
+    check(audioNames.contains(sound.id.fileName), "音源がない: \(sound.id.fileName).m4a")
+    check(sound.id.fileExtension == "m4a", "拡張子が m4a ではない: \(sound.id.rawValue)")
 }
 
 if failures.isEmpty {

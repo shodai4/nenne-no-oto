@@ -31,15 +31,18 @@ struct UnlockSheet: View {
             VStack(spacing: 14) {
                 PixelArtView.mascot(size: 84)
 
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     Button {
                         watchAd()
                     } label: {
                         HStack(spacing: 9) {
                             PixelSymbol(kind: .play, size: 15, color: Night.moon)
-                            Text(rewarded.isReady ? "どうがで 1じかん" : "よみこみちゅう")
+                            Text(adTitle)
                                 .font(Night.font(14))
                                 .foregroundStyle(Night.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .allowsTightening(true)
                             Spacer(minLength: 0)
                         }
                         .padding(.horizontal, 14)
@@ -49,7 +52,16 @@ struct UnlockSheet: View {
                         .overlay(Rectangle().strokeBorder(Night.line, lineWidth: 1))
                     }
                     .buttonStyle(PressStyle())
-                    .disabled(!rewarded.isReady || isShowingAd)
+                    .disabled(rewarded.isLoading || isShowingAd)
+                    .accessibilityHint(rewarded.status == .unavailable ? "もういちど よみこみます" : "")
+
+                    if rewarded.status == .unavailable {
+                        Text("すこし まって、もういちど")
+                            .font(Night.font(9))
+                            .foregroundStyle(Night.inkDim)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.leading, 2)
+                    }
 
                     Button {
                         buy()
@@ -59,9 +71,12 @@ struct UnlockSheet: View {
                             Text(priceLine)
                                 .font(Night.font(15))
                                 .foregroundStyle(Night.canvasDeep)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
+                                .allowsTightening(true)
                             Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 12)
                         .padding(.vertical, 14)
                         .frame(maxWidth: .infinity)
                         .background(Night.moon)
@@ -86,7 +101,7 @@ struct UnlockSheet: View {
                         .foregroundStyle(Night.inkSoft)
                 }
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 18)
             .padding(.bottom, 18)
 
             Spacer(minLength: 0)
@@ -102,12 +117,28 @@ struct UnlockSheet: View {
         }
     }
 
+    private var adTitle: String {
+        switch rewarded.status {
+        case .ready:
+            return "広告を見て 1時間つかう"
+        case .idle, .loading:
+            return "よみこみちゅう"
+        case .unavailable:
+            return "いまは みられません"
+        }
+    }
+
     private var priceLine: String {
-        if let price = pro.priceText { return "\(price) で ずっと" }
-        return "ずっと ひらく"
+        if let price = pro.priceText { return "買い切りで すべて解放（\(price)）" }
+        return "買い切りで すべて解放"
     }
 
     private func watchAd() {
+        guard rewarded.isReady else {
+            // 取れていないときは、押し直しで待ち時間を飛ばして読み直す。
+            rewarded.preload(force: true)
+            return
+        }
         isShowingAd = true
         rewarded.present {
             trial.start()

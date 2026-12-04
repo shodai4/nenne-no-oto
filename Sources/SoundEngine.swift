@@ -309,8 +309,14 @@ final class SoundEngine: ObservableObject {
     }
 
     static func soundURL(for sound: NenneSound) -> URL? {
-        Bundle.main.url(forResource: sound.id.fileName, withExtension: sound.id.fileExtension, subdirectory: "Sounds")
-            ?? Bundle.main.url(forResource: sound.id.fileName, withExtension: sound.id.fileExtension)
+        // いつもは .m4a。もし .wav しか入っていない版でも鳴るようにしておく。
+        for ext in [sound.id.fileExtension, "wav"] {
+            if let url = Bundle.main.url(forResource: sound.id.fileName, withExtension: ext, subdirectory: "Sounds")
+                ?? Bundle.main.url(forResource: sound.id.fileName, withExtension: ext) {
+                return url
+            }
+        }
+        return nil
     }
 
     // MARK: - 割り込み（電話・イヤホン抜き）
