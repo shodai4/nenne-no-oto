@@ -145,7 +145,7 @@ unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Sounds/rain.m4a" \
   || { echo "ERROR: Sounds/rain.m4a is not in the app bundle"; exit 1; }
 unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Sounds/clock.wav" \
   || { echo "ERROR: Sounds/clock.wav is not in the app bundle"; exit 1; }
-SOUND_COUNT=$(unzip -l "$IPA" | grep -c "Payload/${APP_NAME}.app/Sounds/.*\.\(wav\|m4a\)$" || true)
+SOUND_COUNT=$(unzip -l "$IPA" | grep -E -c "Payload/${APP_NAME}.app/Sounds/.*\.(wav|m4a)$" || true)
 [ "$SOUND_COUNT" = "28" ] || { echo "ERROR: 同梱された音源が28個ではない: $SOUND_COUNT"; exit 1; }
 echo "font / Assets.car / Sounds ($SOUND_COUNT): OK"
 

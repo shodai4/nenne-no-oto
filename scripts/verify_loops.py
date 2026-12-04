@@ -50,7 +50,8 @@ def pcm_samples(path: Path) -> list[int]:
                 check=True, capture_output=True)
         elif find_tool("afconvert"):
             subprocess.run(
-                [find_tool("afconvert"), str(path), str(wav), "-f", "WAVE", "-d", "LEI16"],
+                [find_tool("afconvert"), "-f", "WAVE", "-d", "LEI16",
+                 str(path), str(wav)],
                 check=True, capture_output=True)
         else:
             raise SystemExit("ffmpeg も afconvert もない")
