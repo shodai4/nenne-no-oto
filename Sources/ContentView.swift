@@ -9,6 +9,8 @@ struct ContentView: View {
 
     @State private var showUnlock = false
     @State private var toast: String?
+    /// 長押しで大きさを調整している音。
+    @State private var levelTarget: NenneSound?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 7), count: 4)
 
@@ -27,6 +29,17 @@ struct ContentView: View {
                         .background(Night.canvasDeep)
                         .background(Night.canvasDeep.ignoresSafeArea(edges: .bottom))
                 }
+            }
+
+            if let target = levelTarget {
+                Color.black.opacity(0.28)
+                    .ignoresSafeArea()
+                    .onTapGesture { levelTarget = nil }
+
+                levelPanel(target)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.horizontal, 26)
+                    .padding(.bottom, 150)
             }
 
             if let toast {
@@ -48,6 +61,26 @@ struct ContentView: View {
         .onAppear {
             rewarded.preload()
         }
+    }
+
+    // MARK: - 大きさ
+
+    private func levelPanel(_ sound: NenneSound) -> some View {
+        HStack(spacing: 10) {
+            PixelArtView(sound: sound.id, size: 24)
+            Slider(
+                value: Binding(
+                    get: { engine.level(for: sound.id) },
+                    set: { engine.setLevel($0, for: sound.id) }
+                ),
+                in: 0.15...1.0
+            )
+            .tint(Night.moon)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Night.panelSoft)
+        .overlay(Rectangle().strokeBorder(Night.moon.opacity(0.6), lineWidth: 1))
     }
 
     // MARK: - 上
@@ -107,13 +140,13 @@ struct ContentView: View {
             VStack(spacing: 4) {
                 PixelArtView(sound: sound.id, size: 34, opacity: isLocked ? 0.35 : 1)
                 Text(sound.label)
-                    .font(Night.font(10))
+                    .font(Night.font(11))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .foregroundStyle(isActive ? Night.moon : (isLocked ? Night.inkDim : Night.inkSoft))
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .padding(.vertical, 9)
             .background(isActive ? Night.panelOn : Night.panel)
             .overlay(
                 Rectangle()
@@ -123,6 +156,12 @@ struct ContentView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                guard isActive else { return }
+                levelTarget = sound
+            }
+        )
         .accessibilityLabel(sound.label)
         .accessibilityValue(isActive ? "なっている" : "")
     }

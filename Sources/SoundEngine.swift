@@ -63,6 +63,9 @@ final class SoundEngine: ObservableObject {
         }
     }
 
+    /// 音ごとの大きさ（0.2〜1.0）。重ねたときのバランスを取る。
+    @Published private(set) var levels: [String: Double] = [:]
+
     private var players: [SoundID: AVAudioPlayer] = [:]
     private var scheduleTask: Task<Void, Never>?
     private var tickTask: Task<Void, Never>?
@@ -71,6 +74,7 @@ final class SoundEngine: ObservableObject {
     private var observers: [NSObjectProtocol] = []
 
     static let volumeKey = "nenne.volume"
+    static let levelsKey = "nenne.levels"
     static let timerKey = "nenne.timer"
     /// 流しはじめの、ごく短い立ち上がり。
     static let fadeIn: TimeInterval = 2.0
@@ -84,6 +88,7 @@ final class SoundEngine: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.volume = defaults.object(forKey: Self.volumeKey) as? Double ?? 0.65
+        self.levels = defaults.dictionary(forKey: Self.levelsKey) as? [String: Double] ?? [:]
         let savedTimer = defaults.string(forKey: Self.timerKey).flatMap(TimerChoice.init(rawValue:))
         self.timerChoice = savedTimer ?? .min30
         configureRemoteCommands()
@@ -127,7 +132,7 @@ final class SoundEngine: ObservableObject {
             }
             // 既に同じ音が鳴っていたら、作り直さない。
             if let existing = players[id] {
-                existing.setVolume(Float(volume) * sound.gain, fadeDuration: Self.fadeIn)
+                existing.setVolume(Float(volume * level(for: id)) * sound.gain, fadeDuration: Self.fadeIn)
             } else {
                 let player = try AVAudioPlayer(contentsOf: url)
                 player.numberOfLoops = -1
@@ -137,7 +142,7 @@ final class SoundEngine: ObservableObject {
                     errorMessage = "音を出せませんでした。"
                     return
                 }
-                player.setVolume(Float(volume) * sound.gain, fadeDuration: Self.fadeIn)
+                player.setVolume(Float(volume * level(for: id)) * sound.gain, fadeDuration: Self.fadeIn)
                 players[id] = player
             }
             activeIDs.insert(id)
@@ -274,8 +279,21 @@ final class SoundEngine: ObservableObject {
     private func applyVolume() {
         for id in activeIDs {
             let sound = SoundCatalog.sound(id)
-            players[id]?.setVolume(Float(volume) * sound.gain, fadeDuration: 0.25)
+            players[id]?.setVolume(Float(volume * level(for: id)) * sound.gain, fadeDuration: 0.2)
         }
+    }
+
+    /// 音ごとの大きさ。
+    func level(for id: SoundID) -> Double {
+        levels[id.rawValue] ?? 1.0
+    }
+
+    func setLevel(_ value: Double, for id: SoundID) {
+        let clamped = min(1.0, max(0.15, value))
+        levels[id.rawValue] = clamped
+        defaults.set(levels, forKey: Self.levelsKey)
+        let sound = SoundCatalog.sound(id)
+        players[id]?.setVolume(Float(volume * clamped) * sound.gain, fadeDuration: 0.12)
     }
 
     // MARK: - オーディオセッション

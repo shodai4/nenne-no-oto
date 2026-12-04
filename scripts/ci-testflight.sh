@@ -62,6 +62,11 @@ if not ok:
     sys.exit(1)
 PY
 
+echo "== カタログの自己テスト（25音・無料4・Pro21・WAVのそろい）"
+swiftc -O -o "$RUNNER_TEMP/catalog-selftest" \
+  Sources/SoundCatalog.swift scripts/selftest/main.swift
+"$RUNNER_TEMP/catalog-selftest"
+
 echo "== GoogleMobileAds（静的フレームワークを取得）"
 bash scripts/fetch-google-mobile-ads.sh
 
@@ -210,7 +215,7 @@ if xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$SCHEME" -configurat
       sleep 12 && \
       xcrun simctl io "$UDID" screenshot "$SMOKE_DIR/shot.png"
     if [ -f "$SMOKE_DIR/shot.png" ]; then
-      sips -s format jpeg -Z 420 -s formatOptions 50 "$SMOKE_DIR/shot.png" --out "$SMOKE_DIR/shot-small.jpg" >/dev/null 2>&1
+      sips -s format jpeg -Z 900 -s formatOptions 62 "$SMOKE_DIR/shot.png" --out "$SMOKE_DIR/shot-small.jpg" >/dev/null 2>&1
       if [ -f "$SMOKE_DIR/shot-small.jpg" ]; then
         echo "--- screenshot (base64 jpeg) ---"
         base64 -i "$SMOKE_DIR/shot-small.jpg" | tr -d '\n' | fold -w 900 | sed 's/^/SHOT64: /'
