@@ -4,8 +4,10 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var engine: SoundEngine
     @EnvironmentObject private var pro: ProStore
+    @EnvironmentObject private var trial: TrialStore
+    @EnvironmentObject private var rewarded: RewardedAdManager
 
-    @State private var showPaywall = false
+    @State private var showUnlock = false
     @State private var toast: String?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 7), count: 4)
@@ -40,8 +42,11 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
-        .sheet(isPresented: $showPaywall) {
-            PaywallSheet()
+        .sheet(isPresented: $showUnlock) {
+            UnlockSheet()
+        }
+        .onAppear {
+            rewarded.preload()
         }
     }
 
@@ -54,8 +59,14 @@ struct ContentView: View {
                 .font(Night.font(13))
                 .foregroundStyle(Night.inkSoft)
             Spacer(minLength: 0)
+            if let minutes = trial.remainingMinutes {
+                Text("\(minutes)ふん")
+                    .font(Night.font(10))
+                    .foregroundStyle(Night.inkDim)
+            }
             Button {
-                showPaywall = true
+                rewarded.preload()
+                showUnlock = true
             } label: {
                 PixelSymbol(kind: .star, size: 18, color: pro.isPro ? Night.moon : Night.inkDim)
                     .frame(width: 40, height: 34)
@@ -87,10 +98,11 @@ struct ContentView: View {
 
     private func tile(_ sound: NenneSound) -> some View {
         let isActive = engine.activeIDs.contains(sound.id)
-        let isLocked = !SoundCatalog.isUnlocked(sound.id, isPro: pro.isPro)
+        let isUnlocked = pro.isPro || trial.isActive
+        let isLocked = !SoundCatalog.isUnlocked(sound.id, isPro: isUnlocked)
 
         return Button {
-            handle(engine.toggle(sound, isPro: pro.isPro), sound: sound)
+            handle(engine.toggle(sound, isPro: isUnlocked), sound: sound)
         } label: {
             VStack(spacing: 4) {
                 PixelArtView(sound: sound.id, size: 34, opacity: isLocked ? 0.35 : 1)
@@ -118,7 +130,8 @@ struct ContentView: View {
     private func handle(_ outcome: ToggleOutcome, sound: NenneSound) {
         switch outcome {
         case .locked:
-            showPaywall = true
+            rewarded.preload()
+            showUnlock = true
         case .full:
             flash("3つまで")
         case .started, .replaced, .stopped:
@@ -185,5 +198,7 @@ struct ContentView: View {
     ContentView()
         .environmentObject(SoundEngine())
         .environmentObject(ProStore())
+        .environmentObject(TrialStore())
+        .environmentObject(RewardedAdManager())
         .preferredColorScheme(.dark)
 }

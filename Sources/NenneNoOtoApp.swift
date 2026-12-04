@@ -5,6 +5,8 @@ import GoogleMobileAds
 struct NenneNoOtoApp: App {
     @StateObject private var engine = SoundEngine()
     @StateObject private var pro = ProStore()
+    @StateObject private var trial = TrialStore()
+    @StateObject private var rewarded = RewardedAdManager()
 
     init() {
         // Info.plist の UIAppFonts に加えて、起動時にも明示的に登録する。
@@ -18,6 +20,8 @@ struct NenneNoOtoApp: App {
             ContentView()
                 .environmentObject(engine)
                 .environmentObject(pro)
+                .environmentObject(trial)
+                .environmentObject(rewarded)
                 // 夜の寝室でまぶしくないよう、端末がライトモードでも濃紺のまま。
                 .preferredColorScheme(.dark)
                 .task {

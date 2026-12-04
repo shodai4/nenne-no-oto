@@ -212,9 +212,8 @@ if xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$SCHEME" -configurat
     if [ -f "$SMOKE_DIR/shot.png" ]; then
       sips -s format jpeg -Z 420 -s formatOptions 50 "$SMOKE_DIR/shot.png" --out "$SMOKE_DIR/shot-small.jpg" >/dev/null 2>&1
       if [ -f "$SMOKE_DIR/shot-small.jpg" ]; then
-        echo "--- screenshot (base64 jpeg, one line) ---"
-        base64 -i "$SMOKE_DIR/shot-small.jpg" | tr -d '\n'
-        echo
+        echo "--- screenshot (base64 jpeg) ---"
+        base64 -i "$SMOKE_DIR/shot-small.jpg" | tr -d '\n' | fold -w 900 | sed 's/^/SHOT64: /'
         echo "--- end screenshot ---"
       fi
     else

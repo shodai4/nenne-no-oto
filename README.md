@@ -7,8 +7,10 @@
 - Bundle ID: `com.shodai4.nenneoto`
 - 対応: iOS 17.0 以上 / iPhone（縦のみ）
 - フォント: DotGothic16（SIL OFL 1.1）
-- 広告: AdMob バナー1本（画面下部・Proで非表示）。全画面広告・動画広告はなし
+- 広告: 普段は画面下部の AdMob バナー1本だけ（Proで非表示）。勝手に出る全画面広告はなし
 - 課金: 買い切り Pro `com.shodai4.nenneoto.pro`（¥600）
+- おためし: ロック中の音やミックスを押したときだけ「動画で1時間」か「買い切り」を2択で出す
+  （AdMob リワード `ca-app-pub-5739782559889389/5855277422`。期限は端末内の UserDefaults だけ）
 
 ## 音源
 
