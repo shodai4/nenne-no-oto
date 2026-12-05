@@ -98,10 +98,12 @@ struct ContentView: View {
                 .font(Night.font(13))
                 .foregroundStyle(Night.inkSoft)
             Spacer(minLength: 0)
-            if let minutes = trial.remainingMinutes {
-                Text("\(minutes)ふん")
-                    .font(Night.font(10))
+            if !pro.isPro, let trialLabel = trial.label {
+                Text(trialLabel)
+                    .font(Night.font(9))
                     .foregroundStyle(Night.inkDim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             mixToggle
             Button {

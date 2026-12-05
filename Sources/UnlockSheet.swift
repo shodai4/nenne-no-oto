@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// ひらく（1時間おためし／買い切り）。文字は短く、選択肢は2つだけ。
+/// ひらく（きょういっぱい／買い切り）。文字は短く、選択肢は2つだけ。
 struct UnlockSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var pro: ProStore
@@ -120,7 +120,7 @@ struct UnlockSheet: View {
     private var adTitle: String {
         switch rewarded.status {
         case .ready:
-            return "広告を見て 1時間つかう"
+            return "広告を見て 今日いっぱいつかう"
         case .idle, .loading:
             return "よみこみちゅう"
         case .unavailable:

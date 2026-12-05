@@ -5,7 +5,8 @@
 - それ以外の25音は、すべて CC0 の実録音（sound-src/）から作る。
 - ループの作り方は音の性質で4とおり:
     periodic  … 拍（周期）の整数倍で切り、拍と拍のあいだの静かなところで継ぐ。
-                リズムが命の音（時計・心音・鈴虫・しーしー・おなか など）。
+                リズムが命の音（時計・心音・鈴虫・しーしー・たいどう など）。
+                録音の音量ムラは even、急な大音量は limit（下の REAL を参照）で整える。
     steady    … いちばん平坦な区間を取り、等パワーでクロスフェードして環にする。
                 リズムのない環境音（雨・家電・水 など）。
     quietcut  … 区間の長さを変えず、いちばん静かなところで切る（曲もの・水滴）。
@@ -66,7 +67,11 @@ REAL: dict[str, dict] = {
                             seconds=16.0, xf=1.0),
     "plastic_bag": dict(src="fs_plastic_bag.mp3", mode="steady", seconds=16.0, xf=1.2),
     "slurp": dict(src="fs_ramen.mp3", mode="steady", seconds=15.4, xf=1.2),
-    "womb": dict(src="fs_womb.mp3", mode="periodic", seconds=16.0),
+    # おなか: CTG（分娩監視装置）の実録音。胎児の心音に、胎動の「ドスッ」が混ざる。
+    #   録音そのものは前半が小さく後半が大きいので、1秒ごとの音量をならし（even）、
+    #   胎動の大きな音だけ丸めて（limit）、耳を驚かせないようにしている。
+    "womb": dict(src="fs_ctg_fetal_movement.mp3", mode="periodic", seconds=15.0,
+                 lowpass=4000, even=1.0, limit=0.4),
     "boat": dict(src="fs_boat.mp3", mode="steady", seconds=20.0, xf=1.5),
     "car": dict(src="fs_car_road.mp3", mode="steady", seconds=20.0, xf=1.5),
     "shower": dict(src="fs_shower.mp3", mode="steady", seconds=9.3, xf=1.0),
@@ -234,6 +239,38 @@ def match_level(x: np.ndarray, target: float = TARGET_RMS,
     return y
 
 
+def even_level(x: np.ndarray, window: float = 1.0,
+               strength: float = 1.0) -> np.ndarray:
+    """ゆっくりした音量差をならす（1秒ごとの大きさを中央値に寄せる）。
+
+    録音の前半が小さく後半が大きい、といった数秒〜十数秒のムラを消す。
+    拍の一つひとつは動かさないので、リズムはそのまま残る。
+    """
+    w = max(1, int(window * SR))
+    n = len(x) // w
+    if n < 3:
+        return x
+    rms = np.array([float(np.sqrt(np.mean(x[i * w:(i + 1) * w] ** 2)))
+                    for i in range(n)]) + 1e-9
+    target = float(np.median(rms))
+    gain = np.clip(target / rms, 0.5, 2.0)
+    k = 3
+    smooth = np.convolve(np.pad(gain, (k, k), mode="edge"),
+                         np.ones(2 * k + 1) / (2 * k + 1), mode="valid")
+    gains = np.repeat(smooth, w)
+    gains = np.concatenate([gains, np.full(len(x) - len(gains), smooth[-1])])
+    # 区間の境目で急に変わらないよう、さらに0.25秒でならす。
+    n2 = int(0.25 * SR)
+    if n2 > 1:
+        gains = np.convolve(gains, np.ones(n2) / n2, mode="same")
+    return x * (1.0 + (gains - 1.0) * strength)
+
+
+def soft_limit(x: np.ndarray, knee: float) -> np.ndarray:
+    """大きい音だけを丸める（tanh）。急な大音量で耳を驚かせない。"""
+    return np.tanh(x / knee) * knee
+
+
 def hf_ratio(x: np.ndarray, cut: float = 12000.0) -> float:
     spec = np.abs(np.fft.rfft(x)) ** 2
     freqs = np.fft.rfftfreq(len(x), 1.0 / SR)
@@ -367,6 +404,12 @@ def main() -> int:
             x = decode(src)
             if cfg.get("start"):
                 x = x[int(cfg["start"] * SR):]
+            if cfg.get("lowpass"):
+                x = gs.lowpass(x, float(cfg["lowpass"]))
+            if cfg.get("even"):
+                x = even_level(x, 1.0, float(cfg["even"]))
+            if cfg.get("limit"):
+                x = soft_limit(x, float(cfg["limit"]))
             mode = cfg["mode"]
             info: dict = {}
             if mode == "whole":

@@ -21,9 +21,9 @@ ls -d /Applications/Xcode*.app || true
 echo "== 音源の点検（28音・形式・サンプル数・ループの拍・継ぎ目の静かさ）"
 python3 scripts/verify_loops.py
 
-echo "== カタログの自己テスト（28音・無料4・Pro24・音源のそろい）"
+echo "== カタログの自己テスト（28音・無料4・Pro24・音源のそろい・きょういっぱいの期限）"
 swiftc -O -o "$RUNNER_TEMP/catalog-selftest" \
-  Sources/SoundCatalog.swift scripts/selftest/main.swift
+  Sources/SoundCatalog.swift Sources/TrialWindow.swift scripts/selftest/main.swift
 "$RUNNER_TEMP/catalog-selftest"
 
 echo "== GoogleMobileAds（静的フレームワークを取得）"

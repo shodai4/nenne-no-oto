@@ -50,8 +50,8 @@ get fs_washing_machine.mp3 "https://cdn.freesound.org/previews/637/637933_612689
 get fs_plastic_bag.mp3 "https://cdn.freesound.org/previews/278/278125_2412207-hq.mp3"
 #   ふね（湖の帆船のキャビン・船体に当たる波）
 get fs_boat.mp3 "https://cdn.freesound.org/previews/851/851577_18387771-hq.mp3"
-#   おなか（胎児の心音・ドップラー）
-get fs_womb.mp3 "https://cdn.freesound.org/previews/871/871122_19205925-hq.mp3"
+#   たいどう（CTG＝分娩監視装置の録音。胎児の心音＋胎動の「ドスッ」）
+get fs_ctg_fetal_movement.mp3 "https://cdn.freesound.org/previews/167/167058_836271-hq.mp3"
 #   くるま（一定速度で走る車内のロードノイズ）
 get fs_car_road.mp3 "https://cdn.freesound.org/previews/778/778380_8927049-hq.mp3"
 #   シャワー

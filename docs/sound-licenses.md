@@ -13,7 +13,7 @@
 | あめ `rain` | rain.m4a | https://opengameart.org/content/amb-rain-loop-2 | ページ内に `CC0` 表示（ライセンス欄） | Kresiek The Furry | GoPro Hero 12 で録った雨（ロング） |
 | こさめ `light_rain` | light_rain.m4a | https://opengameart.org/content/rain-gutter-loop | 同 `CC0` | Ogrebane | 屋根と雨どいに落ちる雨のループ |
 | なみ `waves` | waves.m4a | https://opengameart.org/content/beach-ocean-waves | 同 `CC0` | jasinski（freesound 由来） | 海岸の波打ち際 |
-| こがわ `stream` | stream.m4a | https://commons.wikimedia.org/wiki/File:363120_fractalstudios_water-trickle.wav | Commons API の `LicenseShortName: CC0` | FractalStudios | 森の小川のせせらぎ（Zoom H1） |
+| おがわ `stream` | stream.m4a | https://commons.wikimedia.org/wiki/File:363120_fractalstudios_water-trickle.wav | Commons API の `LicenseShortName: CC0` | FractalStudios | 森の小川のせせらぎ（Zoom H1） |
 | たき `waterfall` | waterfall.m4a | https://freesound.org/people/VKProduktion/sounds/215711/ | ページのライセンスが `creativecommons.org/publicdomain/zero/1.0/`（CC0） | VKProduktion | 滝の音（ループ用に録られたもの） |
 | すいどう `tap_water` | tap_water.wav | https://opengameart.org/content/dripping-water-loop | ページ内に `CC0` 表示 | Independent.nu | 水滴のループ（蛇口のしずく） |
 | みずのなか `underwater` | underwater.m4a | https://opengameart.org/content/underwater-or-space-engine-rumble | 同 `CC0` | gmason | 荒れた日の海を 200Hz でローパスした水中の唸り |
@@ -27,7 +27,7 @@
 | ビニール `plastic_bag` | plastic_bag.m4a | https://freesound.org/people/gmodeath/sounds/278125/ | 同上（CC0） | gmodeath | ビニール袋がこすれる音（Tascam DR-05） |
 | ラーメン `slurp` | slurp.m4a | https://freesound.org/people/macdaddyno1/sounds/382576/ | 同上（CC0） | macdaddyno1 | 家族でラーメンをすする音（実録音・15.7秒） |
 | しんおん `heartbeat` | heartbeat.wav | https://commons.wikimedia.org/wiki/File:Human_heart_rate.flac | Commons API の `LicenseShortName: CC0` | Wilfredo Rodríguez (Wilfredor) | 心音の聴診録音 |
-| おなか `womb` | womb.wav | https://freesound.org/people/SignatureSoundsOrg/sounds/871122/ | 同上（CC0） | SignatureSoundsOrg | 胎児の心音（ドップラー装置で録音） |
+| たいどう `womb` | womb.wav | https://freesound.org/people/blackwaterlily/sounds/167058/ | 同上（CC0） | blackwaterlily | CTG（分娩監視装置）の録音。胎児の心音と、胎動の「ドスッ」という音（Tascam DR-07） |
 | ふね `boat` | boat.m4a | https://freesound.org/people/myLoop/sounds/851577/ | 同上（CC0） | myLoop | 湖の帆船のキャビン。船体に当たる穏やかな波と、ときどき軋む音（シームレスループ） |
 | でんしゃ `train` | train.m4a | https://freesound.org/people/prospekt42/sounds/712292/ | 同上（CC0） | prospekt42 | インドの寝台車（エアコン付き・空車）の車内音 |
 | くるま `car` | car.m4a | https://freesound.org/people/BlondPanda/sounds/778380/ | 同上（CC0） | BlondPanda | 一定速度で走る車内の低いロードノイズ（2:19・ステレオ） |
@@ -53,11 +53,13 @@
 
 1. **区間選び**: 0.5秒ごとの音量を計算し、いちばん平坦な区間を切り出す。
 2. **ループの作り方**
-   - `periodic`（時計・心音・鈴虫・おなか）: 拍の周期を測り、**拍の整数倍**で切って、拍と拍のあいだの静かなところで継ぐ。継ぎ目の1拍が曲中の1拍と同じ長さになるよう、長さをサンプル単位で調整。
+   - `periodic`（時計・心音・鈴虫・たいどう）: 拍の周期を測り、**拍の整数倍**で切って、拍と拍のあいだの静かなところで継ぐ。継ぎ目の1拍が曲中の1拍と同じ長さになるよう、長さをサンプル単位で調整。
    - `steady`（雨・家電・水など）: 等パワーのクロスフェードで環にする。
    - `quietcut`（オルゴール）: 長さを変えず、いちばん静かなところで切る。
    - `whole`（時計・水滴ループ）: 素材そのものがループなので、そのまま使う。
 3. **音量そろえ**: 鳴っている時間帯の RMS を 0.09 前後に統一。粒の多い音はカタログ側の `gain` で微調整。
+   録音の中で前半が小さく後半が大きいもの（たいどう）は、1秒ごとの音量を中央値に寄せてから（`even`）、
+   胎動の大きな音だけを丸める（`limit`）。拍のリズムは動かさず、急な大音量で耳を驚かせないため。
 4. **高域チェック**: 12kHz 以上のエネルギー比を測り、耳に刺さらないよう 15kHz でローパス。
 5. **形式**: ループの精度が要る6音は **WAV（PCM 44.1kHz/16bit/モノラル）**、それ以外は AAC 96kbps。
    AAC は端に詰め物（エンコーダ遅延）が入るため、何周もループすると拍がずれる。WAV はサンプル数が1つも変わらない。

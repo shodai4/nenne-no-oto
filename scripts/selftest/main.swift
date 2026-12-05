@@ -86,6 +86,57 @@ for sound in all {
 }
 check(wavs.union(m4as).count == 28, "音源が28個ではない: \(wavs.union(m4as).count)")
 
+// MARK: - きょういっぱい（リワード広告の期限）
+
+// 日本時間の暦で、日付の境目（0:00）を確かめる。
+var tokyo = Calendar(identifier: .gregorian)
+tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+
+func date(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int, _ s: Int) -> Date {
+    tokyo.date(from: DateComponents(year: y, month: mo, day: d,
+                                    hour: h, minute: mi, second: s))!
+}
+
+let day = date(2026, 12, 5, 0, 0, 0)
+let endOfDec5 = TrialWindow.endOfDay(for: day, calendar: tokyo)
+check(endOfDec5 == date(2026, 12, 6, 0, 0, 0),
+      "期限が翌日の0:00になっていない: \(endOfDec5)")
+
+// 同じ日のうちは、いつ見ても「その日の終わり」が期限になる（残り時間が減らない）。
+for hour in [0, 9, 12, 23] {
+    let seen = date(2026, 12, 5, hour, 30, 0)
+    check(TrialWindow.endOfDay(for: seen, calendar: tokyo) == endOfDec5,
+          "同じ日なのに期限がちがう: \(hour)時")
+}
+
+// 見た直後から 23:59:59 までは、ひらいている。
+check(TrialWindow.isActive(expiry: endOfDec5, now: date(2026, 12, 5, 0, 0, 0)),
+      "見た直後に閉じている")
+check(TrialWindow.isActive(expiry: endOfDec5, now: date(2026, 12, 5, 23, 59, 59)),
+      "23:59:59 で閉じている")
+// 0:00:00 になったら、閉じる。
+check(!TrialWindow.isActive(expiry: endOfDec5, now: date(2026, 12, 6, 0, 0, 0)),
+      "0:00:00 でもまだひらいている")
+check(!TrialWindow.isActive(expiry: endOfDec5, now: date(2026, 12, 6, 0, 0, 1)),
+      "日付が変わったのに閉じていない")
+// 期限がなければ、いつでも閉じている。
+check(!TrialWindow.isActive(expiry: nil, now: date(2026, 12, 5, 12, 0, 0)),
+      "期限がないのにひらいている")
+
+// 23:59 に見ると、残りは1分だけ（それでも同じ日の終わりが期限）。
+let late = date(2026, 12, 5, 23, 59, 0)
+let lateExpiry = TrialWindow.endOfDay(for: late, calendar: tokyo)
+check(lateExpiry == endOfDec5, "23:59に見たときの期限が翌日0:00ではない")
+check(TrialWindow.isActive(expiry: lateExpiry, now: late), "23:59に見た直後に閉じている")
+check(!TrialWindow.isActive(expiry: lateExpiry, now: date(2026, 12, 6, 0, 0, 0)),
+      "23:59に見たあと、0:00で閉じていない")
+
+// ヘッダーのことば。ひらいているときだけ出る。
+check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 5, 20, 0, 0)) == "きょういっぱい",
+      "ヘッダーの表示がちがう")
+check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 6, 0, 0, 0)) == nil,
+      "日付が変わってもヘッダーに出ている")
+
 if failures.isEmpty {
     print("SELFTEST OK: \(all.count) sounds / free \(SoundCatalog.freeIDs.count) "
           + "/ pro \(all.count - SoundCatalog.freeIDs.count) / wav \(wavs.count) m4a \(m4as.count)")

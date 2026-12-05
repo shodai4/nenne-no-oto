@@ -2,14 +2,14 @@ import Foundation
 import UIKit
 import GoogleMobileAds
 
-/// 1時間おためしのためのリワード広告。
+/// きょういっぱい、ひらくためのリワード広告。
 /// 全画面広告はこのユーザーが自分で選んだときだけ出す（勝手には出さない）。
 ///
 /// 読み込みに失敗しても「よみこみちゅう」のまま固まらないよう、
 /// 少しずつ間隔をあけて自動で読み直し、だめなときは画面側で
 /// 「いまは みられません」と出して、もう一度押せるようにしている。
 final class RewardedAdManager: NSObject, ObservableObject, GADFullScreenContentDelegate {
-    /// ねんねの音_リワード_1時間
+    /// ねんねの音_リワード_1時間（AdMob上のユニット名。いまは「きょういっぱい」をひらく）
     static let adUnitID = "ca-app-pub-5739782559889389/5855277422"
 
     enum Status: Equatable {
