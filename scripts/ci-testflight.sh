@@ -198,6 +198,20 @@ if xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$SCHEME" -configurat
           echo "--- end unlock sheet ---"
         fi
       fi
+
+      # きょういっぱい中（解放状態のヘッダー表示）も確認する（Debug 限定の入口 --smoke-trial）
+      xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+      xcrun simctl launch "$UDID" "$BUNDLE_ID" --smoke-trial >/dev/null 2>&1 || true
+      sleep 8
+      xcrun simctl io "$UDID" screenshot "$SMOKE_DIR/trial.png" >/dev/null 2>&1 || true
+      if [ -f "$SMOKE_DIR/trial.png" ]; then
+        sips -s format jpeg -Z 900 -s formatOptions 62 "$SMOKE_DIR/trial.png" --out "$SMOKE_DIR/trial-small.jpg" >/dev/null 2>&1
+        if [ -f "$SMOKE_DIR/trial-small.jpg" ]; then
+          echo "--- trial header (base64 jpeg) ---"
+          base64 -i "$SMOKE_DIR/trial-small.jpg" | tr -d '\n' | fold -w 900 | sed 's/^/SHOT3: /'
+          echo "--- end trial header ---"
+        fi
+      fi
     else
       echo "SIMULATOR SMOKE: screenshot が取れなかった"
     fi

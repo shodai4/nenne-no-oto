@@ -65,6 +65,9 @@ struct ContentView: View {
             if ProcessInfo.processInfo.arguments.contains("--smoke-unlock") {
                 showUnlock = true
             }
+            if ProcessInfo.processInfo.arguments.contains("--smoke-trial") {
+                trial.start()
+            }
             #endif
         }
     }
