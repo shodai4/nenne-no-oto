@@ -86,6 +86,13 @@ final class ProStore: ObservableObject {
     }
 
     func refreshEntitlement() async {
+        #if DEBUG
+        // CI の画面確認用（--smoke-pro）。Debug ビルドだけの入口。
+        if ProcessInfo.processInfo.arguments.contains("--smoke-pro") {
+            hasPurchased = true
+            return
+        }
+        #endif
         var owned = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result else { continue }

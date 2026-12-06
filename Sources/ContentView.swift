@@ -95,13 +95,14 @@ struct ContentView: View {
     // MARK: - 上
 
     private var header: some View {
-        HStack(spacing: 8) {
+        let presentation = UnlockPresentation.resolve(isPro: pro.isPro, trialActive: trial.isActive)
+        return HStack(spacing: 8) {
             PixelArtView.mascot(size: 36)
             Text("ねんねの音")
                 .font(Night.font(13))
                 .foregroundStyle(Night.inkSoft)
             Spacer(minLength: 0)
-            if !pro.isPro, let trialLabel = trial.label {
+            if presentation == .trialActive, let trialLabel = trial.label {
                 Text(trialLabel)
                     .font(Night.font(9))
                     .foregroundStyle(Night.inkDim)
@@ -109,20 +110,48 @@ struct ContentView: View {
                     .minimumScaleFactor(0.8)
             }
             mixToggle
-            Button {
-                rewarded.preload()
-                showUnlock = true
-            } label: {
-                PixelSymbol(kind: .star, size: 18, color: pro.isPro ? Night.moon : Night.inkDim)
-                    .frame(width: 40, height: 34)
-                    .contentShape(Rectangle())
+            if let badge = presentation.badge {
+                // 買い切り済みは、★の代わりに「こうにゅうずみ」を出す。押すとシート。
+                Button {
+                    showUnlock = true
+                } label: {
+                    purchasedBadge(badge)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(badge)
+            } else {
+                Button {
+                    rewarded.preload()
+                    showUnlock = true
+                } label: {
+                    PixelSymbol(kind: .star, size: 18, color: Night.inkDim)
+                        .frame(width: 40, height: 34)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .opacity(0.9)
             }
-            .buttonStyle(PressStyle())
-            .opacity(pro.isPro ? 1 : 0.9)
         }
         .padding(.horizontal, 14)
         .padding(.top, 4)
         .padding(.bottom, 4)
+    }
+
+    /// 右上の「こうにゅうずみ」。月あかりの色の文字で、ひかえめに。
+    private func purchasedBadge(_ text: String) -> some View {
+        HStack(spacing: 5) {
+            PixelSymbol(kind: .star, size: 12, color: Night.moon)
+            Text(text)
+                .font(Night.font(9))
+                .foregroundStyle(Night.moon)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 6)
+        .background(Night.panelSoft)
+        .overlay(Rectangle().strokeBorder(Night.moon.opacity(0.55), lineWidth: 1))
+        .contentShape(Rectangle())
     }
 
     // MARK: - かさねる

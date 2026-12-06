@@ -12,9 +12,13 @@ func check(_ condition: Bool, _ message: String) {
 let all = SoundCatalog.all
 check(all.count == 28, "音が28個ではない: \(all.count)")
 check(Set(all.map(\.id)).count == all.count, "同じ音が重複している")
-check(SoundCatalog.freeIDs.count == 4, "無料の音が4個ではない: \(SoundCatalog.freeIDs.count)")
-check(all.filter(\.isFree).count == 4, "isFree の数が4個ではない")
-check(all.filter { !$0.isFree }.count == 24, "Proの音が24個ではない")
+check(SoundCatalog.freeIDs.count == 10, "無料の音が10個ではない: \(SoundCatalog.freeIDs.count)")
+check(all.filter(\.isFree).count == 10, "isFree の数が10個ではない")
+check(all.filter { !$0.isFree }.count == 18, "Proの音が18個ではない")
+// 無料は一覧の上から10個。
+check(all.prefix(10).allSatisfy(\.isFree), "上の10個が無料になっていない")
+check(all.dropFirst(10).allSatisfy { !$0.isFree }, "11番目以降が無料のままになっている")
+check(SoundCatalog.freeIDs == Set(all.prefix(10).map(\.id)), "freeIDs と上の10個が一致しない")
 check(SoundID.allCases.count == 28, "SoundID が28個ではない: \(SoundID.allCases.count)")
 check(Set(all.map(\.id)) == Set(SoundID.allCases), "SoundCatalog と SoundID が一致しない")
 
@@ -39,10 +43,13 @@ check(MixPolicy.decide(tapped: .rain, active: [], mix: false, entitled: true) ==
       "1音モード：何も鳴っていないときに鳴らない")
 check(MixPolicy.decide(tapped: .waves, active: [.rain], mix: false, entitled: true) == .replace([.rain], .waves),
       "1音モード：鳴っている音と入れかわらない（Pro）")
-check(MixPolicy.decide(tapped: .waves, active: [.rain], mix: false, entitled: false) == .locked,
-      "無料でひらいていない音が鳴ってしまう")
-check(MixPolicy.decide(tapped: .dryer, active: [.rain], mix: false, entitled: false) == .replace([.rain], .dryer),
+// 無料でも、かさねるはひらかない（1音モードのまま）。
+check(MixPolicy.decide(tapped: .waves, active: [.rain], mix: false, entitled: false) == .replace([.rain], .waves),
+      "1音モード：無料どうしで入れかわらない")
+check(MixPolicy.decide(tapped: .tapWater, active: [.rain], mix: false, entitled: false) == .replace([.rain], .tapWater),
       "1音モード：無料の音どうしで入れかわらない")
+check(MixPolicy.decide(tapped: .fan, active: [.rain], mix: false, entitled: false) == .locked,
+      "1音モード：ひらいていない音が鳴ってしまう")
 check(MixPolicy.decide(tapped: .rain, active: [.rain], mix: false, entitled: true) == .stop(.rain),
       "同じタイルをもう一度押しても止まらない（1音モード）")
 
@@ -55,8 +62,10 @@ check(MixPolicy.decide(tapped: .fan, active: [.rain, .waves, .bonfire], mix: tru
       "かさねる：4音目が鳴ってしまう")
 check(MixPolicy.decide(tapped: .rain, active: [.rain, .waves], mix: true, entitled: true) == .stop(.rain),
       "かさねる：同じタイルをもう一度押しても止まらない")
-check(MixPolicy.decide(tapped: .waves, active: [], mix: true, entitled: false) == .locked,
+check(MixPolicy.decide(tapped: .fan, active: [.rain], mix: true, entitled: false) == .locked,
       "かさねる：ひらいていない音が鳴ってしまう")
+check(MixPolicy.decide(tapped: .whiteNoise, active: [.rain], mix: true, entitled: false) == .start(.whiteNoise),
+      "かさねる：無料でひらいている音が鳴らない")
 
 // 1音モードでは、3音鳴っていても押した1音に入れかわる（全部引く）。
 check(MixPolicy.decide(tapped: .waves, active: [.rain, .fan, .bonfire], mix: false, entitled: true)
@@ -136,6 +145,41 @@ check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 5, 20, 0, 0)) == 
       "ヘッダーの表示がちがう")
 check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 6, 0, 0, 0)) == nil,
       "日付が変わってもヘッダーに出ている")
+
+// MARK: - ひらくシートの見せかた（買い切り済み／きょういっぱい／まだ）
+
+let bought = UnlockPresentation.resolve(isPro: true, trialActive: false)
+let trialState = UnlockPresentation.resolve(isPro: false, trialActive: true)
+let lockedState = UnlockPresentation.resolve(isPro: false, trialActive: false)
+
+check(bought == .purchased, "買い切り済みが「まだ」になっている")
+check(trialState == .trialActive, "きょういっぱいが「まだ」になっている")
+check(lockedState == .locked, "まだの判定がちがう")
+// 買ったあとに広告を見ても、買い切り済みが勝つ。
+check(UnlockPresentation.resolve(isPro: true, trialActive: true) == .purchased,
+      "買い切り済みなのに、きょういっぱいの表示になっている")
+
+// ヘッダー右上。
+check(bought.badge == "こうにゅうずみ", "購入済みのバッジがちがう")
+check(trialState.badge == nil && lockedState.badge == nil, "購入していないのにバッジが出る")
+
+// シートの見出しとボタン。
+check(bought.title == "すべて かいほうずみ", "購入済みの見出しがちがう")
+check(trialState.title == "きょういっぱい かいほうずみ", "きょういっぱいの見出しがちがう")
+check(lockedState.title == nil, "まだなのに見出しが出る")
+check(!bought.showsAdButton && !bought.showsBuyButton && !bought.showsRestoreButton,
+      "購入済みなのに、広告・買い切り・もどすが出る")
+check(!trialState.showsAdButton, "きょういっぱいなのに、広告ボタンが重なって出る")
+check(trialState.showsBuyButton && trialState.showsRestoreButton,
+      "きょういっぱいのとき、買い切り・もどすが出ない")
+check(lockedState.showsAdButton && lockedState.showsBuyButton && lockedState.showsRestoreButton,
+      "まだのとき、広告・買い切り・もどすが出ない")
+
+// シートの文字は、1行に収まる長さにしておく。
+let sheetTexts = [bought.title, bought.detail, trialState.title, trialState.detail].compactMap { $0 }
+for text in sheetTexts {
+    check(text.count <= 18, "シートの文字が長い: \(text)")
+}
 
 if failures.isEmpty {
     print("SELFTEST OK: \(all.count) sounds / free \(SoundCatalog.freeIDs.count) "

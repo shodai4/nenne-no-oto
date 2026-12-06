@@ -49,32 +49,35 @@ struct NenneSound: Identifiable, Equatable {
 }
 
 enum SoundCatalog {
-    /// 無料で使える4音。まずこの4つで足りることが多い。
-    static let freeIDs: Set<SoundID> = [.whiteNoise, .rain, .heartbeat, .dryer]
+    /// 無料で使える10音。一覧の上のほうに並ぶ、まずよく使う音。
+    static let freeIDs: Set<SoundID> = [
+        .whiteNoise, .pinkNoise, .brownNoise, .rain, .lightRain,
+        .waves, .stream, .waterfall, .tapWater, .underwater,
+    ]
 
     static let all: [NenneSound] = [
         // 音量は音源側でそろえてある（鳴っている時間帯の大きさで統一）。
         // 粒の多い音（しずく・時計・小川など）だけ、聞こえ方に合わせて少し持ち上げる。
         NenneSound(id: .whiteNoise, label: "ホワイト", isFree: true, gain: 1.00),
-        NenneSound(id: .pinkNoise, label: "ピンク", isFree: false, gain: 1.00),
-        NenneSound(id: .brownNoise, label: "ブラウン", isFree: false, gain: 1.00),
+        NenneSound(id: .pinkNoise, label: "ピンク", isFree: true, gain: 1.00),
+        NenneSound(id: .brownNoise, label: "ブラウン", isFree: true, gain: 1.00),
         NenneSound(id: .rain, label: "あめ", isFree: true, gain: 1.00),
-        NenneSound(id: .lightRain, label: "こさめ", isFree: false, gain: 1.00),
-        NenneSound(id: .waves, label: "なみ", isFree: false, gain: 1.00),
-        NenneSound(id: .stream, label: "おがわ", isFree: false, gain: 1.50),
-        NenneSound(id: .waterfall, label: "たき", isFree: false, gain: 1.00),
-        NenneSound(id: .tapWater, label: "すいどう", isFree: false, gain: 1.90),
-        NenneSound(id: .underwater, label: "みずのなか", isFree: false, gain: 1.00),
+        NenneSound(id: .lightRain, label: "こさめ", isFree: true, gain: 1.00),
+        NenneSound(id: .waves, label: "なみ", isFree: true, gain: 1.00),
+        NenneSound(id: .stream, label: "おがわ", isFree: true, gain: 1.50),
+        NenneSound(id: .waterfall, label: "たき", isFree: true, gain: 1.00),
+        NenneSound(id: .tapWater, label: "すいどう", isFree: true, gain: 1.90),
+        NenneSound(id: .underwater, label: "みずのなか", isFree: true, gain: 1.00),
         NenneSound(id: .nightInsects, label: "むしのこえ", isFree: false, gain: 1.00),
         NenneSound(id: .bonfire, label: "たきび", isFree: false, gain: 1.15),
-        NenneSound(id: .dryer, label: "ドライヤー", isFree: true, gain: 1.00),
+        NenneSound(id: .dryer, label: "ドライヤー", isFree: false, gain: 1.00),
         NenneSound(id: .vacuum, label: "そうじき", isFree: false, gain: 1.00),
         NenneSound(id: .ventilation, label: "かんき", isFree: false, gain: 1.00),
         NenneSound(id: .fan, label: "せんぷうき", isFree: false, gain: 1.00),
         NenneSound(id: .washingMachine, label: "せんたく", isFree: false, gain: 1.00),
         NenneSound(id: .plasticBag, label: "ビニール", isFree: false, gain: 1.40),
         NenneSound(id: .slurp, label: "ラーメン", isFree: false, gain: 1.80),
-        NenneSound(id: .heartbeat, label: "しんおん", isFree: true, gain: 1.00),
+        NenneSound(id: .heartbeat, label: "しんおん", isFree: false, gain: 1.00),
         NenneSound(id: .womb, label: "たいどう", isFree: false, gain: 1.00),
         NenneSound(id: .boat, label: "ふね", isFree: false, gain: 1.10),
         NenneSound(id: .train, label: "でんしゃ", isFree: false, gain: 1.00),

@@ -21,9 +21,9 @@ ls -d /Applications/Xcode*.app || true
 echo "== 音源の点検（28音・形式・サンプル数・ループの拍・継ぎ目の静かさ）"
 python3 scripts/verify_loops.py
 
-echo "== カタログの自己テスト（28音・無料4・Pro24・音源のそろい・きょういっぱいの期限）"
+echo "== カタログの自己テスト（28音・無料10・Pro18・音源のそろい・きょういっぱいの期限・シートの状態）"
 swiftc -O -o "$RUNNER_TEMP/catalog-selftest" \
-  Sources/SoundCatalog.swift Sources/TrialWindow.swift scripts/selftest/main.swift
+  Sources/SoundCatalog.swift Sources/TrialWindow.swift Sources/UnlockPresentation.swift scripts/selftest/main.swift
 "$RUNNER_TEMP/catalog-selftest"
 
 echo "== GoogleMobileAds（静的フレームワークを取得）"
@@ -210,6 +210,34 @@ if xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$SCHEME" -configurat
           echo "--- trial header (base64 jpeg) ---"
           base64 -i "$SMOKE_DIR/trial-small.jpg" | tr -d '\n' | fold -w 900 | sed 's/^/SHOT3: /'
           echo "--- end trial header ---"
+        fi
+      fi
+
+      # きょういっぱい中にシートをひらいたところ（広告ボタンが重ならないか）
+      xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+      xcrun simctl launch "$UDID" "$BUNDLE_ID" --smoke-trial --smoke-unlock >/dev/null 2>&1 || true
+      sleep 8
+      xcrun simctl io "$UDID" screenshot "$SMOKE_DIR/trial-sheet.png" >/dev/null 2>&1 || true
+      if [ -f "$SMOKE_DIR/trial-sheet.png" ]; then
+        sips -s format jpeg -Z 900 -s formatOptions 62 "$SMOKE_DIR/trial-sheet.png" --out "$SMOKE_DIR/trial-sheet-small.jpg" >/dev/null 2>&1
+        if [ -f "$SMOKE_DIR/trial-sheet-small.jpg" ]; then
+          echo "--- trial sheet (base64 jpeg) ---"
+          base64 -i "$SMOKE_DIR/trial-sheet-small.jpg" | tr -d '\n' | fold -w 900 | sed 's/^/SHOT4: /'
+          echo "--- end trial sheet ---"
+        fi
+      fi
+
+      # 買い切り済み（ヘッダーの「こうにゅうずみ」と、シートの解放ずみ表示）
+      xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+      xcrun simctl launch "$UDID" "$BUNDLE_ID" --smoke-pro --smoke-unlock >/dev/null 2>&1 || true
+      sleep 8
+      xcrun simctl io "$UDID" screenshot "$SMOKE_DIR/pro.png" >/dev/null 2>&1 || true
+      if [ -f "$SMOKE_DIR/pro.png" ]; then
+        sips -s format jpeg -Z 900 -s formatOptions 62 "$SMOKE_DIR/pro.png" --out "$SMOKE_DIR/pro-small.jpg" >/dev/null 2>&1
+        if [ -f "$SMOKE_DIR/pro-small.jpg" ]; then
+          echo "--- purchased (base64 jpeg) ---"
+          base64 -i "$SMOKE_DIR/pro-small.jpg" | tr -d '\n' | fold -w 900 | sed 's/^/SHOT5: /'
+          echo "--- end purchased ---"
         fi
       fi
     else
