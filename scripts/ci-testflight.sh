@@ -23,7 +23,7 @@ python3 scripts/verify_loops.py
 
 echo "== カタログの自己テスト（28音・無料10・Pro18・音源のそろい・きょういっぱいの期限・シートの状態）"
 swiftc -O -o "$RUNNER_TEMP/catalog-selftest" \
-  Sources/SoundCatalog.swift Sources/TrialWindow.swift Sources/UnlockPresentation.swift scripts/selftest/main.swift
+  Sources/SoundCatalog.swift Sources/TrialWindow.swift Sources/UnlockPresentation.swift Sources/ReviewGate.swift scripts/selftest/main.swift
 "$RUNNER_TEMP/catalog-selftest"
 
 echo "== GoogleMobileAds（静的フレームワークを取得）"

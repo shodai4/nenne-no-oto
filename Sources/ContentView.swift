@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 一枚だけの画面。タイルを押した瞬間に鳴る。
 struct ContentView: View {
+    @StateObject private var review = ReviewPrompt()
     @EnvironmentObject private var engine: SoundEngine
     @EnvironmentObject private var pro: ProStore
     @EnvironmentObject private var trial: TrialStore
@@ -69,6 +70,23 @@ struct ContentView: View {
                 trial.start()
             }
             #endif
+        }
+        // 音が鳴った時間だけを、評価のお願いの材料にする。
+        .onChange(of: engine.isPlaying) { _, playing in
+            if playing {
+                review.notePlayStarted()
+            } else {
+                review.notePlaybackEnded()
+            }
+        }
+        // シートが重なっているあいだは聞かない。
+        .onChange(of: showUnlock) { _, showing in
+            review.isSuppressed = showing
+        }
+        .task {
+            // 起動直後に重ならないよう、画面が落ち着いてから。
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            review.noteLaunch()
         }
     }
 
