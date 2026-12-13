@@ -181,6 +181,45 @@ for text in sheetTexts {
     check(text.count <= 18, "シートの文字が長い: \(text)")
 }
 
+// MARK: - 評価のお願い（ReviewGate）
+
+// 1回と数えるのは、1分以上鳴っていたときだけ。
+check(!ReviewGate.countsAsPlay(seconds: 0), "開いてすぐ止めたのを1回と数えている")
+check(!ReviewGate.countsAsPlay(seconds: 59.9), "59.9秒を1回と数えている")
+check(ReviewGate.countsAsPlay(seconds: 60), "60秒を1回と数えていない")
+check(ReviewGate.countsAsPlay(seconds: 60 * 30), "30分を1回と数えていない")
+
+let firstDay = date(2026, 12, 10, 22, 0, 0)
+let nextDay = date(2026, 12, 11, 9, 0, 0)
+
+func gate(version: String = "1.1.0", asked: String? = nil, plays: Int = 0,
+          first: Date? = firstDay, now: Date = firstDay) -> ReviewGate {
+    ReviewGate(version: version, askedVersion: asked, plays: plays,
+               firstDay: first, now: now, calendar: tokyo)
+}
+
+// 初めての日は、まだ聞かない（覚えるだけ）。
+check(!gate().shouldAsk, "初めて開いた日に聞いている")
+// 2日目からは聞いてよい（再生が0回でも）。
+check(gate(now: nextDay).shouldAsk, "2日目に聞いていない")
+// 同じ日なら、再生が2回ではまだ早い。3回で聞く。
+check(!gate(plays: 2).shouldAsk, "同じ日の再生2回で聞いている")
+check(gate(plays: 3).shouldAsk, "同じ日でも、再生3回で聞いていない")
+// 同じ版では1回だけ。
+check(!gate(asked: "1.1.0", plays: 10, now: nextDay).shouldAsk, "同じ版で2回聞いている")
+// 版が上がれば、また聞いてよい。
+check(gate(version: "1.1.1", asked: "1.1.0", plays: 10, now: nextDay).shouldAsk,
+      "版が上がったのに聞いていない")
+// 初めての日が分からなければ、日を理由には聞かない（再生の回数だけで決める）。
+check(!gate(first: nil, now: date(2026, 12, 20, 9, 0, 0)).shouldAsk,
+      "初めての日が分からないのに、日を理由に聞いている")
+check(gate(first: nil, plays: 3, now: date(2026, 12, 20, 9, 0, 0)).shouldAsk,
+      "初めての日が分からず、再生3回でも聞いていない")
+// 星を書くページ。押したときだけ開く。
+check(ReviewGate.writeReviewURL(appStoreID: "6842859186")?.absoluteString
+        == "https://apps.apple.com/app/id6842859186?action=write-review",
+      "星を書くページのURLがちがう")
+
 if failures.isEmpty {
     print("SELFTEST OK: \(all.count) sounds / free \(SoundCatalog.freeIDs.count) "
           + "/ pro \(all.count - SoundCatalog.freeIDs.count) / wav \(wavs.count) m4a \(m4as.count)")

@@ -4,6 +4,7 @@ import SwiftUI
 /// 買い切り済み・きょういっぱいのときは、売るものを出さない。
 struct UnlockSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @EnvironmentObject private var pro: ProStore
     @EnvironmentObject private var trial: TrialStore
     @EnvironmentObject private var rewarded: RewardedAdManager
@@ -61,6 +62,10 @@ struct UnlockSheet: View {
                         .font(Night.font(10))
                         .foregroundStyle(Night.inkSoft)
                 }
+
+                if presentation == .purchased {
+                    reviewLink
+                }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 18)
@@ -78,6 +83,27 @@ struct UnlockSheet: View {
             if pro.product == nil { await pro.loadProduct() }
             rewarded.preload()
         }
+    }
+
+    // MARK: - 評価
+
+    /// 買った人にだけ、ひかえめに。押したときだけ星を書くページが開く。
+    private var reviewLink: some View {
+        Button {
+            if let url = ReviewGate.writeReviewURL(appStoreID: ReviewPrompt.appStoreID) {
+                openURL(url)
+            }
+        } label: {
+            Text("よかったら、評価で応援")
+                .font(Night.font(9))
+                .foregroundStyle(Night.inkDim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(minHeight: 34)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("よかったら、評価で応援")
     }
 
     // MARK: - 見出し
