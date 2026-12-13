@@ -213,7 +213,7 @@ check(gate(version: "1.1.1", asked: "1.1.0", plays: 10, now: nextDay).shouldAsk,
 // 初めての日が分からなければ、日を理由には聞かない（再生の回数だけで決める）。
 check(!gate(first: nil, now: date(2026, 12, 20, 9, 0, 0)).shouldAsk,
       "初めての日が分からないのに、日を理由に聞いている")
-check(gate(first: nil, plays: 3, now: date(2026, 12, 20, 9, 0, 0)).shouldAsk,
+check(gate(plays: 3, first: nil, now: date(2026, 12, 20, 9, 0, 0)).shouldAsk,
       "初めての日が分からず、再生3回でも聞いていない")
 // 星を書くページ。押したときだけ開く。
 check(ReviewGate.writeReviewURL(appStoreID: "6842859186")?.absoluteString
