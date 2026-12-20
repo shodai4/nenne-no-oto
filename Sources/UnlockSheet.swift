@@ -116,7 +116,7 @@ struct UnlockSheet: View {
                 .foregroundStyle(presentation == .purchased ? Night.moon : Night.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            if let detail = presentation.detail {
+            if let detail = presentation.detail() {
                 Text(detail)
                     .font(Night.font(10))
                     .foregroundStyle(Night.inkSoft)
