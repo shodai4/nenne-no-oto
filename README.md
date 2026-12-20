@@ -4,6 +4,7 @@
 28種の環境音を **すべてアプリ内に同梱**（外部配信なし・完全オフライン）し、
 ドット絵のタイルを1タップで鳴らせる。画面は夜の寝室向けの濃紺で、文字は最小限。
 
+- 言語: 日本語／英語（端末の優先言語が日本語以外のとき英語。`Sources/L10n.swift`・`Resources/{ja,en}.lproj/InfoPlist.strings`）
 - Bundle ID: `com.shodai4.nenneoto`
 - 対応: iOS 17.0 以上 / iPhone（縦のみ）
 - フォント: DotGothic16（SIL OFL 1.1）

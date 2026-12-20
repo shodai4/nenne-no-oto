@@ -40,14 +40,14 @@ final class ProStore: ObservableObject {
             let products = try await Product.products(for: [Self.productID])
             product = products.first
         } catch {
-            message = "通信の状態をご確認ください。"
+            message = L10n.text("通信の状態をご確認ください。", "Check your internet connection.")
         }
     }
 
     func purchase() async {
         if product == nil { await loadProduct() }
         guard let product else {
-            message = "いまは購入できません。"
+            message = L10n.text("いまは購入できません。", "Can't purchase right now.")
             return
         }
 
@@ -62,14 +62,14 @@ final class ProStore: ObservableObject {
                 hasPurchased = true
                 message = nil
             case .pending:
-                message = "承認を待っています。"
+                message = L10n.text("承認を待っています。", "Waiting for approval.")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            message = "購入を完了できませんでした。"
+            message = L10n.text("購入を完了できませんでした。", "The purchase could not be completed.")
         }
     }
 
@@ -79,9 +79,9 @@ final class ProStore: ObservableObject {
         do {
             try await AppStore.sync()
             await refreshEntitlement()
-            message = hasPurchased ? nil : "購入は見つかりませんでした。"
+            message = hasPurchased ? nil : L10n.text("購入は見つかりませんでした。", "No purchase found.")
         } catch {
-            message = "復元できませんでした。"
+            message = L10n.text("復元できませんでした。", "Could not restore.")
         }
     }
 

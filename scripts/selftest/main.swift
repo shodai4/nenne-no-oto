@@ -7,6 +7,14 @@ func check(_ condition: Bool, _ message: String) {
     if !condition { failures.append(message) }
 }
 
+/// 日本語（かな・カナ・漢字）が含まれるか。英語の文面に日本語が混ざっていないかを見る。
+func containsJapanese(_ text: String) -> Bool {
+    text.unicodeScalars.contains { scalar in
+        (0x3040...0x30FF).contains(scalar.value) || (0x4E00...0x9FFF).contains(scalar.value)
+            || (0xFF66...0xFF9F).contains(scalar.value)
+    }
+}
+
 // MARK: - カタログ
 
 let all = SoundCatalog.all
@@ -25,6 +33,11 @@ check(Set(all.map(\.id)) == Set(SoundID.allCases), "SoundCatalog と SoundID が
 for sound in all {
     check(sound.label.count <= 6, "名前が6文字を超えている: \(sound.label)")
     check(!sound.label.isEmpty, "名前が空: \(sound.id.rawValue)")
+    check(!sound.labelEN.isEmpty, "英語の名前が空: \(sound.id.rawValue)")
+    check(sound.labelEN.count <= 12, "英語の名前が長すぎる: \(sound.labelEN)")
+    check(!containsJapanese(sound.labelEN), "英語の名前になまの日本語が残っている: \(sound.labelEN)")
+    check(sound.label(for: .ja) == sound.label, "日本語のタイル名がずれている: \(sound.id.rawValue)")
+    check(sound.label(for: .en) == sound.labelEN, "英語のタイル名がずれている: \(sound.id.rawValue)")
     check(sound.gain > 0.3 && sound.gain < 3.0, "音量の微調整が範囲外: \(sound.label) \(sound.gain)")
     let isFree = SoundCatalog.freeIDs.contains(sound.id)
     check(isFree == sound.isFree, "無料/Pro の指定がずれている: \(sound.label)")
@@ -141,10 +154,14 @@ check(!TrialWindow.isActive(expiry: lateExpiry, now: date(2026, 12, 6, 0, 0, 0))
       "23:59に見たあと、0:00で閉じていない")
 
 // ヘッダーのことば。ひらいているときだけ出る。
-check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 5, 20, 0, 0)) == "きょういっぱい",
+check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 5, 20, 0, 0), language: .ja) == "きょういっぱい",
       "ヘッダーの表示がちがう")
+check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 5, 20, 0, 0), language: .en) == "All day",
+      "英語のヘッダーの表示がちがう")
 check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 6, 0, 0, 0)) == nil,
       "日付が変わってもヘッダーに出ている")
+check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 6, 0, 0, 0), language: .en) == nil,
+      "英語でも日付が変わったらヘッダーに出ていない")
 
 // MARK: - ひらくシートの見せかた（買い切り済み／きょういっぱい／まだ）
 
@@ -160,13 +177,17 @@ check(UnlockPresentation.resolve(isPro: true, trialActive: true) == .purchased,
       "買い切り済みなのに、きょういっぱいの表示になっている")
 
 // ヘッダー右上。
-check(bought.badge == "こうにゅうずみ", "購入済みのバッジがちがう")
-check(trialState.badge == nil && lockedState.badge == nil, "購入していないのにバッジが出る")
+check(bought.badge(.ja) == "こうにゅうずみ", "購入済みのバッジがちがう")
+check(bought.badge(.en) == "Purchased", "英語の購入済みバッジがちがう")
+check(trialState.badge() == nil && lockedState.badge() == nil, "購入していないのにバッジが出る")
 
 // シートの見出しとボタン。
-check(bought.title == "すべて かいほうずみ", "購入済みの見出しがちがう")
-check(trialState.title == "きょういっぱい かいほうずみ", "きょういっぱいの見出しがちがう")
-check(lockedState.title == nil, "まだなのに見出しが出る")
+check(bought.title(.ja) == "すべて かいほうずみ", "購入済みの見出しがちがう")
+check(trialState.title(.ja) == "きょういっぱい かいほうずみ", "きょういっぱいの見出しがちがう")
+check(lockedState.title() == nil, "まだなのに見出しが出る")
+check(bought.title(.en) == "All unlocked", "英語の購入済みの見出しがちがう")
+check(trialState.title(.en) == "Unlocked for today", "英語のきょういっぱいの見出しがちがう")
+check(lockedState.title(.en) == nil, "英語でも、まだのときに見出しが出る")
 check(!bought.showsAdButton && !bought.showsBuyButton && !bought.showsRestoreButton,
       "購入済みなのに、広告・買い切り・もどすが出る")
 check(!trialState.showsAdButton, "きょういっぱいなのに、広告ボタンが重なって出る")
@@ -175,10 +196,18 @@ check(trialState.showsBuyButton && trialState.showsRestoreButton,
 check(lockedState.showsAdButton && lockedState.showsBuyButton && lockedState.showsRestoreButton,
       "まだのとき、広告・買い切り・もどすが出ない")
 
-// シートの文字は、1行に収まる長さにしておく。
-let sheetTexts = [bought.title, bought.detail, trialState.title, trialState.detail].compactMap { $0 }
-for text in sheetTexts {
-    check(text.count <= 18, "シートの文字が長い: \(text)")
+// シートの文字は、1行に収まる長さにしておく（日本語は18字、英語は40字）。
+for language in AppLanguage.allCases {
+    let limit = language == .ja ? 18 : 40
+    let sheetTexts = [bought.title(language), bought.detail(language),
+                      trialState.title(language), trialState.detail(language)].compactMap { $0 }
+    check(sheetTexts.count == 4, "\(language.rawValue) のシートの文字が足りない")
+    for text in sheetTexts {
+        check(text.count <= limit, "\(language.rawValue) のシートの文字が長い: \(text)")
+        if language == .en {
+            check(!containsJapanese(text), "英語のシートに日本語が残っている: \(text)")
+        }
+    }
 }
 
 // MARK: - 評価のお願い（ReviewGate）
@@ -219,6 +248,33 @@ check(gate(plays: 3, first: nil, now: date(2026, 12, 20, 9, 0, 0)).shouldAsk,
 check(ReviewGate.writeReviewURL(appStoreID: "6842859186")?.absoluteString
         == "https://apps.apple.com/app/id6842859186?action=write-review",
       "星を書くページのURLがちがう")
+
+// MARK: - 言語（日本語／英語）
+
+// 日本語の端末だけ日本語。それ以外の言語は英語にする。
+check(AppLanguage.resolve(preferredLanguages: ["ja-JP"]) == .ja, "ja-JP が日本語にならない")
+check(AppLanguage.resolve(preferredLanguages: ["ja"]) == .ja, "ja が日本語にならない")
+check(AppLanguage.resolve(preferredLanguages: ["ja_JP"]) == .ja, "ja_JP が日本語にならない")
+check(AppLanguage.resolve(preferredLanguages: ["en-US"]) == .en, "en-US が英語にならない")
+check(AppLanguage.resolve(preferredLanguages: ["en"]) == .en, "en が英語にならない")
+check(AppLanguage.resolve(preferredLanguages: ["en-GB"]) == .en, "en-GB が英語にならない")
+check(AppLanguage.resolve(preferredLanguages: ["fr-FR"]) == .en, "日本語以外は英語にする")
+check(AppLanguage.resolve(preferredLanguages: []) == .ja, "優先言語が取れないときは日本語")
+check(AppLanguage.resolve(preferredLanguages: [""]) == .ja, "優先言語が空のときは日本語")
+check(L10n.text("あ", "A", language: .ja) == "あ", "日本語のことばが選べない")
+check(L10n.text("あ", "A", language: .en) == "A", "英語のことばが選べない")
+
+// 日本語の文面は 1.1.0 までと変えていない（日本語環境の見た目を壊さない）。
+check(TrialWindow.label(expiry: endOfDec5, now: date(2026, 12, 5, 20, 0, 0), language: .ja) == "きょういっぱい",
+      "日本語のヘッダーが変わっている")
+check(bought.badge(.ja) == "こうにゅうずみ" && bought.title(.ja) == "すべて かいほうずみ"
+        && bought.detail(.ja) == "すべての おと・かさねが つかえます",
+      "日本語の購入済み表示が変わっている")
+check(trialState.title(.ja) == "きょういっぱい かいほうずみ"
+        && trialState.detail(.ja) == "0:00まで すべて つかえます",
+      "日本語のきょういっぱい表示が変わっている")
+check(all.prefix(10).map(\.label) == ["ホワイト", "ピンク", "ブラウン", "あめ", "こさめ", "なみ", "おがわ", "たき", "すいどう", "みずのなか"],
+      "日本語の無料10音の名前が変わっている")
 
 if failures.isEmpty {
     print("SELFTEST OK: \(all.count) sounds / free \(SoundCatalog.freeIDs.count) "

@@ -21,9 +21,9 @@ ls -d /Applications/Xcode*.app || true
 echo "== 音源の点検（28音・形式・サンプル数・ループの拍・継ぎ目の静かさ）"
 python3 scripts/verify_loops.py
 
-echo "== カタログの自己テスト（28音・無料10・Pro18・音源のそろい・きょういっぱいの期限・シートの状態）"
+echo "== カタログの自己テスト（28音・無料10・Pro18・音源のそろい・きょういっぱいの期限・シートの状態・日英のことば）"
 swiftc -O -o "$RUNNER_TEMP/catalog-selftest" \
-  Sources/SoundCatalog.swift Sources/TrialWindow.swift Sources/UnlockPresentation.swift Sources/ReviewGate.swift scripts/selftest/main.swift
+  Sources/L10n.swift Sources/SoundCatalog.swift Sources/TrialWindow.swift Sources/UnlockPresentation.swift Sources/ReviewGate.swift scripts/selftest/main.swift
 "$RUNNER_TEMP/catalog-selftest"
 
 echo "== GoogleMobileAds（静的フレームワークを取得）"
@@ -99,6 +99,20 @@ if not str(info.get("GADApplicationIdentifier", "")).startswith("ca-app-pub-"):
 if "audio" not in info.get("UIBackgroundModes", []):
     print("ERROR: UIBackgroundModes に audio がない")
     sys.exit(1)
+# App Store の「言語」欄は、バンドルのローカライズ宣言から決まる（ja だけだと日本語アプリ扱いになる）。
+localizations = info.get("CFBundleLocalizations", [])
+print("CFBundleLocalizations:", localizations)
+if "ja" not in localizations or "en" not in localizations:
+    print("ERROR: CFBundleLocalizations に ja と en がない")
+    sys.exit(1)
+if info.get("CFBundleDevelopmentRegion") != "ja":
+    print("ERROR: CFBundleDevelopmentRegion が ja ではない:", info.get("CFBundleDevelopmentRegion"))
+    sys.exit(1)
+for lang in ("ja", "en"):
+    strings_path = os.path.join(app_root, f"{lang}.lproj", "InfoPlist.strings")
+    if not os.path.exists(strings_path):
+        print("ERROR: %s.lproj/InfoPlist.strings がバンドルにない" % lang)
+        sys.exit(1)
 print("Info.plist OK")
 PY
 
@@ -145,6 +159,11 @@ unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Sounds/rain.m4a" \
   || { echo "ERROR: Sounds/rain.m4a is not in the app bundle"; exit 1; }
 unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/Sounds/clock.wav" \
   || { echo "ERROR: Sounds/clock.wav is not in the app bundle"; exit 1; }
+for lang in ja en; do
+  unzip -l "$IPA" | grep -q "Payload/${APP_NAME}.app/${lang}.lproj/InfoPlist.strings" \
+    || { echo "ERROR: ${lang}.lproj/InfoPlist.strings is not in the app bundle"; exit 1; }
+done
+echo "ローカライズ: ja.lproj / en.lproj OK"
 SOUND_COUNT=$(unzip -l "$IPA" | grep -E -c "Payload/${APP_NAME}.app/Sounds/.*\.(wav|m4a)$" || true)
 [ "$SOUND_COUNT" = "28" ] || { echo "ERROR: 同梱された音源が28個ではない: $SOUND_COUNT"; exit 1; }
 echo "font / Assets.car / Sounds ($SOUND_COUNT): OK"

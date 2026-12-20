@@ -141,7 +141,7 @@ final class SoundEngine: ObservableObject {
         do {
             try activateSession()
             guard let url = Self.soundURL(for: sound) else {
-                errorMessage = "音源が見つかりませんでした。"
+                errorMessage = L10n.text("音源が見つかりませんでした。", "Sound file not found.")
                 return
             }
             // 既に同じ音が鳴っていたら、作り直さない。
@@ -153,7 +153,7 @@ final class SoundEngine: ObservableObject {
                 player.volume = 0
                 player.prepareToPlay()
                 guard player.play() else {
-                    errorMessage = "音を出せませんでした。"
+                    errorMessage = L10n.text("音を出せませんでした。", "Could not play the sound.")
                     return
                 }
                 player.setVolume(Float(volume * level(for: id)) * sound.gain, fadeDuration: Self.fadeIn)
@@ -167,7 +167,7 @@ final class SoundEngine: ObservableObject {
             restartTimer()
             updateNowPlaying()
         } catch {
-            errorMessage = "音を出せませんでした。"
+            errorMessage = L10n.text("音を出せませんでした。", "Could not play the sound.")
         }
     }
 
@@ -444,13 +444,14 @@ final class SoundEngine: ObservableObject {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
         }
+        let language = AppLanguage.current
         let names = SoundCatalog.all
             .filter { activeIDs.contains($0.id) }
-            .map(\.label)
-            .joined(separator: "・")
+            .map { $0.label(for: language) }
+            .joined(separator: L10n.text("・", ", ", language: language))
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: names,
-            MPMediaItemPropertyArtist: "ねんねの音",
+            MPMediaItemPropertyArtist: L10n.text("ねんねの音", "Nenne", language: language),
             MPNowPlayingInfoPropertyPlaybackRate: isFadingOut ? 0.0 : 1.0,
             MPNowPlayingInfoPropertyIsLiveStream: true,
         ]

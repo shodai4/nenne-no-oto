@@ -32,6 +32,12 @@ targets:
         buildPhase: resources
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # 日本語・英語の InfoPlist.strings（Resources/ja.lproj, Resources/en.lproj）。
+      # ここでディレクトリごと探させると、XcodeGen が言語ごとの variant group にまとめてくれる。
+      - path: Resources
+        buildPhase: resources
+        includes:
+          - "*.lproj/*"
     dependencies:
       - framework: Vendor/GoogleMobileAds.xcframework
         embed: false
@@ -63,7 +69,7 @@ targets:
         INFOPLIST_FILE: Resources/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "1.1.0"
+        MARKETING_VERSION: "1.2.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic

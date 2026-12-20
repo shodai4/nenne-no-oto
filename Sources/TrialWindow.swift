@@ -23,7 +23,9 @@ enum TrialWindow {
     }
 
     /// ヘッダーに出す、短いことば。ひらいていなければ nil。
-    static func label(expiry: Date?, now: Date) -> String? {
-        isActive(expiry: expiry, now: now) ? "きょういっぱい" : nil
+    static func label(expiry: Date?, now: Date, language: AppLanguage = .current) -> String? {
+        isActive(expiry: expiry, now: now)
+            ? L10n.text("きょういっぱい", "All day", language: language)
+            : nil
     }
 }

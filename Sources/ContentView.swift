@@ -116,7 +116,7 @@ struct ContentView: View {
         let presentation = UnlockPresentation.resolve(isPro: pro.isPro, trialActive: trial.isActive)
         return HStack(spacing: 8) {
             PixelArtView.mascot(size: 36)
-            Text("ねんねの音")
+            Text(L10n.text("ねんねの音", "Nenne"))
                 .font(Night.font(13))
                 .foregroundStyle(Night.inkSoft)
             Spacer(minLength: 0)
@@ -128,7 +128,7 @@ struct ContentView: View {
                     .minimumScaleFactor(0.8)
             }
             mixToggle
-            if let badge = presentation.badge {
+            if let badge = presentation.badge() {
                 // 買い切り済みは、★の代わりに「こうにゅうずみ」を出す。押すとシート。
                 Button {
                     showUnlock = true
@@ -187,7 +187,7 @@ struct ContentView: View {
                 showUnlock = true
             }
         } label: {
-            Text("かさねる")
+            Text(L10n.text("かさねる", "Mix"))
                 .font(Night.font(10))
                 .foregroundStyle(on ? Night.canvasDeep : (entitled ? Night.inkSoft : Night.inkDim))
                 .lineLimit(1)
@@ -198,8 +198,8 @@ struct ContentView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel("かさねる")
-        .accessibilityValue(on ? "オン" : "オフ")
+        .accessibilityLabel(L10n.text("かさねる", "Mix"))
+        .accessibilityValue(on ? L10n.text("オン", "On") : L10n.text("オフ", "Off"))
         .opacity(entitled ? 1 : 0.55)
     }
 
@@ -235,7 +235,7 @@ struct ContentView: View {
         } label: {
             VStack(spacing: 4) {
                 PixelArtView(sound: sound.id, size: 34, opacity: isLocked ? 0.35 : 1)
-                Text(sound.label)
+                Text(sound.label(for: AppLanguage.current))
                     .font(Night.font(11))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -258,8 +258,8 @@ struct ContentView: View {
                 levelTarget = sound
             }
         )
-        .accessibilityLabel(sound.label)
-        .accessibilityValue(isActive ? "なっている" : "")
+        .accessibilityLabel(sound.label(for: AppLanguage.current))
+        .accessibilityValue(isActive ? L10n.text("なっている", "Playing") : "")
     }
 
     private func handle(_ outcome: ToggleOutcome, sound: NenneSound) {
@@ -268,7 +268,7 @@ struct ContentView: View {
             rewarded.preload()
             showUnlock = true
         case .full:
-            flash("3つまで")
+            flash(L10n.text("3つまで", "Max 3 sounds"))
         case .started, .replaced, .stopped:
             break
         }
@@ -316,7 +316,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(PressStyle())
                 .disabled(!engine.isPlaying)
-                .accessibilityLabel("とめる")
+                .accessibilityLabel(L10n.text("とめる", "Stop"))
             }
         }
         .padding(.horizontal, 13)

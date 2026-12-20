@@ -27,7 +27,7 @@ struct UnlockSheet: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
-                .accessibilityLabel("とじる")
+                .accessibilityLabel(L10n.text("とじる", "Close"))
             }
             .padding(.horizontal, 8)
             .padding(.top, 6)
@@ -37,7 +37,7 @@ struct UnlockSheet: View {
             VStack(spacing: 14) {
                 PixelArtView.mascot(size: 84)
 
-                if let title = presentation.title {
+                if let title = presentation.title() {
                     titleBlock(title)
                 }
 
@@ -94,7 +94,7 @@ struct UnlockSheet: View {
                 openURL(url)
             }
         } label: {
-            Text("よかったら、評価で応援")
+            Text(L10n.text("よかったら、評価で応援", "Enjoying it? Leave a review"))
                 .font(Night.font(9))
                 .foregroundStyle(Night.inkDim)
                 .lineLimit(1)
@@ -103,7 +103,7 @@ struct UnlockSheet: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel("よかったら、評価で応援")
+        .accessibilityLabel(L10n.text("よかったら、評価で応援", "Enjoying it? Leave a review"))
     }
 
     // MARK: - 見出し
@@ -151,10 +151,10 @@ struct UnlockSheet: View {
             }
             .buttonStyle(PressStyle())
             .disabled(rewarded.isLoading || isShowingAd)
-            .accessibilityHint(rewarded.status == .unavailable ? "もういちど よみこみます" : "")
+            .accessibilityHint(rewarded.status == .unavailable ? L10n.text("もういちど よみこみます", "Tap again to try loading") : "")
 
             if rewarded.status == .unavailable {
-                Text("すこし まって、もういちど")
+                Text(L10n.text("すこし まって、もういちど", "Please wait, then try again"))
                     .font(Night.font(9))
                     .foregroundStyle(Night.inkDim)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,7 +191,7 @@ struct UnlockSheet: View {
         Button {
             dismiss()
         } label: {
-            Text("とじる")
+            Text(L10n.text("とじる", "Close"))
                 .font(Night.font(14))
                 .foregroundStyle(Night.ink)
                 .frame(maxWidth: .infinity)
@@ -206,7 +206,7 @@ struct UnlockSheet: View {
         Button {
             Task { await pro.restore() }
         } label: {
-            Text("もどす")
+            Text(L10n.text("もどす", "Restore"))
                 .font(Night.font(11))
                 .foregroundStyle(Night.inkDim)
                 .padding(.vertical, 4)
@@ -219,19 +219,22 @@ struct UnlockSheet: View {
     private var adTitle: String {
         switch rewarded.status {
         case .ready:
-            return "広告を見て 今日いっぱいつかう"
+            return L10n.text("広告を見て 今日いっぱいつかう", "Watch an ad to use all day")
         case .idle, .loading:
-            return "よみこみちゅう"
+            return L10n.text("よみこみちゅう", "Loading...")
         case .unavailable:
-            return "いまは みられません"
+            return L10n.text("いまは みられません", "Not available now")
         }
     }
 
     /// きょういっぱいのときは「ずっと」ひらく買い切りを、ちいさく勧める。
     private var buyTitle: String {
-        let base = presentation == .trialActive ? "買い切りで ずっと解放" : "買い切りで すべて解放"
-        if let price = pro.priceText { return "\(base)（\(price)）" }
-        return base
+        let language = AppLanguage.current
+        let base = presentation == .trialActive
+            ? L10n.text("買い切りで ずっと解放", "Unlock forever", language: language)
+            : L10n.text("買い切りで すべて解放", "Unlock all sounds", language: language)
+        guard let price = pro.priceText else { return base }
+        return language == .ja ? "\(base)（\(price)）" : "\(base) (\(price))"
     }
 
     // MARK: - 動き

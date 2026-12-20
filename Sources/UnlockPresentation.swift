@@ -18,27 +18,27 @@ enum UnlockPresentation: Equatable {
 
     /// ヘッダー右上の、ひと目で分かる短いことば。
     /// きょういっぱいのときは、これまでどおり `TrialStore.label` を出すので nil。
-    var badge: String? {
+    func badge(_ language: AppLanguage = .current) -> String? {
         switch self {
-        case .purchased: return "こうにゅうずみ"
+        case .purchased: return L10n.text("こうにゅうずみ", "Purchased", language: language)
         case .trialActive, .locked: return nil
         }
     }
 
     /// シートの見出し。まだのときは、これまでどおりボタンだけ。
-    var title: String? {
+    func title(_ language: AppLanguage = .current) -> String? {
         switch self {
-        case .purchased: return "すべて かいほうずみ"
-        case .trialActive: return "きょういっぱい かいほうずみ"
+        case .purchased: return L10n.text("すべて かいほうずみ", "All unlocked", language: language)
+        case .trialActive: return L10n.text("きょういっぱい かいほうずみ", "Unlocked for today", language: language)
         case .locked: return nil
         }
     }
 
     /// 見出しの下の、ひとこと。
-    var detail: String? {
+    func detail(_ language: AppLanguage = .current) -> String? {
         switch self {
-        case .purchased: return "すべての おと・かさねが つかえます"
-        case .trialActive: return "0:00まで すべて つかえます"
+        case .purchased: return L10n.text("すべての おと・かさねが つかえます", "All sounds and mixing included", language: language)
+        case .trialActive: return L10n.text("0:00まで すべて つかえます", "Everything works until midnight", language: language)
         case .locked: return nil
         }
     }

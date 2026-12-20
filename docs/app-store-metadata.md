@@ -2,6 +2,33 @@
 
 App Store への提出は今回は行わない。提出時にそのまま使える形で残す。
 
+## 2026-12-21 1.2.0 英語対応（この版のバイナリで入ったもの・ASC入力はまだ）
+
+1.1.0 まではバイナリの言語宣言が `ja` だけだったため、米国ストアの「言語」欄が **日本語（JA）** のままだった。
+1.2.0 で次を入れ、Japanese, English として認識されるようにした。
+
+- `Resources/Info.plist` に `CFBundleLocalizations`（`ja`, `en`）を追加（`CFBundleDevelopmentRegion` は `ja` のまま）。
+- `Resources/ja.lproj/InfoPlist.strings` と `Resources/en.lproj/InfoPlist.strings` を同梱（ホーム画面の名前: 日本語「ねんねの音」／英語「Nenne」）。
+- アプリ内の英語表示: 端末の優先言語が日本語以外のとき、ヘッダー・タイル名・かさねる・タイマー・「ひらく」シート・
+  購入/復元メッセージ・ロック画面の再生情報を英語にする（`Sources/L10n.swift`）。日本語環境の文面と見た目は 1.1.0 と変えない。
+  価格は StoreKit の `displayPrice` をそのまま使う（ダミー価格は書かない）。
+- `MARKETING_VERSION` を 1.2.0 に上げた（ビルド番号は GitHub Actions の run_number）。
+
+**ASC 側で別途必要なもの（バイナリでは直らない）**: 1.2.0 の名称・サブタイトル・キーワードの入力（下記の案）、
+IAP「Pro」の en-US 表示名（例: `Unlock All Sounds`）、プロモーション用テキストの差し替え。
+ASC には 1.1.0 の下書きが残っているので、版を上げる際はそちらも確認する。
+
+### 1.2.0 メタデータ案（2026-12-21 ASOレポートの案A・ASC未入力）
+
+| 項目 | 現行（1.1.0） | 1.2.0 提案 | 字数 |
+| --- | --- | --- | --- |
+| アプリ名（ja） | `ねんねの音-赤ちゃん泣き止み・寝かしつけ` | `ねんねの音-赤ちゃん泣き止み・寝かしつけ音` | 21/30 |
+| サブタイトル（ja） | `胎内音・ホワイトノイズ28音｜月額なし・オフライン` | 据え置き | 25/30 |
+| キーワード（ja） | `夜泣き,新生児,ぐずり,胎動,心音,オルゴール,子守唄,黄昏泣き,背中スイッチ,シーッ,掃除機,ドライヤー,ビニール袋,雨音,波,睡眠,ベビー,安眠,ワンオペ,ミルク,寝る,無料,買い切り,泣き止み` | `夜泣き,新生児,ぐずり,心音,オルゴール,黄昏泣き,背中スイッチ,シーッ,掃除機,ドライヤー,ビニール袋,雨音,波,安眠,買い切り,無料,寝ぐずり,寝んね,ベビー,胎動,ゆらぎ,睡眠,子守唄` | 95/100 |
+| アプリ名（en-US） | `Baby Sleep Sounds - Nenne` | `Baby Sleep Sounds: White Noise` | 30/30 |
+| サブタイトル（en-US） | `White noise & womb sounds` | `Womb sounds, shush & heartbeat` | 30/30 |
+| キーワード（en-US） | `white noise,baby sleep,womb,shush,colic,newborn,lullaby,sleep sounds,offline,timer,rain` | `colic,newborn,shusher,hair dryer,vacuum,fan,lullaby,nap,toddler,offline,timer,rain,soothing,infant` | 98/100 |
+
 ## 2026-12-14 ASO改稿（ASCに 1.1.0 の下書きとして入力済み・未提出）
 
 公開中の 1.0.1 はそのまま。名称・サブタイトル・キーワードの変更は版を上げないと反映されないため、
